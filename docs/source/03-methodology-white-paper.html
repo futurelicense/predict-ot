@@ -1,0 +1,283 @@
+{{toc}}
+
+<section class="chapter">
+<h2><span class="num">0</span>Abstract</h2>
+<p>Operators of critical operational-technology (OT) services must decide, with limited budgets and responder time, which assets to harden and which recovery preparations to fund, and they must be able to justify that decision. This paper sets out the methodology of <strong>PREDICT-OT</strong>, a transparent decision-support framework that links four calculations into one auditable chain:</p>
+<ol>
+<li>a <strong>normalised, versioned priority index</strong> over exposure, criticality and restoration difficulty;</li>
+<li>a <strong>scenario-based recovery forecast</strong> with an uncertainty band, a service-impact estimate and an explicit recovery-time-objective (RTO) verdict;</li>
+<li>an <strong>exact two-constraint 0/1 knapsack optimisation</strong> of preparedness actions under budget and staff-hour limits;</li>
+<li>a <strong>human-governed rehearsal and validation loop</strong> that measures forecast error (MAE, RMSE) and feeds model revision.</li>
+</ol>
+<p>Every equation is given with the parameter values used in the reference implementation, with a fully worked example (12 assets, 6 services, 4 scenarios, 8 actions), sensitivity analyses and a validation protocol. We state plainly which parts are design assumptions awaiting calibration. The main finding from the synthetic analysis is that, for the reference scenario, preparedness actions and readiness alone cannot close the RTO gap; restoration difficulty and the unmitigated duration dominate. This is exactly the kind of structural insight the framework is meant to bring forward.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">1</span>Introduction</h2>
+<h3>1.1 Motivation</h3>
+<p>Cyber incidents in OT matter because of their physical and service consequences: lost water pressure, de-energised feeders, halted rail dispatch. Yet the information most readily available to defenders is about <em>vulnerabilities</em> (for example the CISA Known Exploited Vulnerabilities catalogue and the NIST National Vulnerability Database) and <em>adversary behaviour</em> (MITRE ATT&amp;CK for ICS). Turning that into a defensible decision about <em>service recovery</em> requires three further steps: linking assets to services and their objectives, forecasting recovery under plausible disruption, and allocating scarce resources. These steps are usually done informally.</p>
+<h3>1.2 Design requirements</h3>
+<table class="tight">
+<thead><tr><th style="width:8%">ID</th><th style="width:24%">Requirement</th><th>Rationale</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td>Transparency</td><td>Every number must be reproducible by hand from stated inputs; no hidden model.</td></tr>
+<tr><td>R2</td><td>Consequence orientation</td><td>Scores must be read against service objectives (RTO), not in isolation.</td></tr>
+<tr><td>R3</td><td>Resource realism</td><td>Recommendations must respect both money and people-time.</td></tr>
+<tr><td>R4</td><td>Accountability</td><td>No recommendation becomes a plan without a named human decision and rationale.</td></tr>
+<tr><td>R5</td><td>Learnability</td><td>Predictions must be compared with rehearsal outcomes so error can be measured and reduced.</td></tr>
+<tr><td>R6</td><td>Safety</td><td>The method must never require or allow interaction with a live control system.</td></tr>
+<tr><td>R7</td><td>Honest uncertainty</td><td>Outputs carry ranges and labels; indices are not presented as probabilities.</td></tr>
+</tbody></table>
+<h3>1.3 Positioning</h3>
+<p>PREDICT-OT is a decision-support layer that sits alongside established practice: the Identify and Recover functions of the NIST Cybersecurity Framework 2.0, OT security guidance such as NIST SP 800-82, and IEC 62443 risk assessment. It deliberately uses simple, explainable models (weighted scoring, closed-form duration adjustment, exact combinatorial optimisation) so that it can be audited by engineers and regulators who are not data scientists.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">2</span>Data model</h2>
+<p>All entities live in one workspace record. The fields that enter the calculations are:</p>
+<table class="tight">
+<thead><tr><th style="width:15%">Entity</th><th style="width:12%">Symbol</th><th>Definition</th><th style="width:14%">Domain</th></tr></thead>
+<tbody>
+<tr><td rowspan="5"><strong>Asset</strong> a</td><td>E</td><td>Exposure: how reachable or weakly protected the asset is (connectivity, known weaknesses).</td><td>{1,…,5}</td></tr>
+<tr><td>K</td><td>Criticality: importance to the service it supports.</td><td>{1,…,5}</td></tr>
+<tr><td>D</td><td>Restoration difficulty (stored as <code>condition</code>): how hard the asset is to restore (spares, vendor dependence, configuration complexity).</td><td>{1,…,5}</td></tr>
+<tr><td>RTO<sub>a</sub>, RPO<sub>a</sub></td><td>Asset-level recovery-time and recovery-point objectives.</td><td>hours</td></tr>
+<tr><td>svc(a)</td><td>The critical service the asset supports.</td><td>service name</td></tr>
+<tr><td rowspan="2"><strong>Service</strong> v</td><td>M</td><td>Demand weight: relative size of the population or load served.</td><td>1–100,000</td></tr>
+<tr><td>RTO<sub>v</sub></td><td>Service recovery-time objective; the forecast is judged against this value.</td><td>1–168 h</td></tr>
+<tr><td rowspan="4"><strong>Scenario</strong> s</td><td>S</td><td>Impact severity of the disruption.</td><td>{1,…,5}</td></tr>
+<tr><td>L</td><td>Likelihood assumption (planning judgement, not a frequency).</td><td>{1,…,5}</td></tr>
+<tr><td>T</td><td>Unmitigated disruption duration.</td><td>1–168 h</td></tr>
+<tr><td>R</td><td>Recovery readiness of the responsible team.</td><td>{1,…,10}</td></tr>
+<tr><td rowspan="2"><strong>Model</strong></td><td>wₑ, wₖ, w_d</td><td>Weights on exposure, impact/criticality and restoration difficulty.</td><td>≥0, Σ=1</td></tr>
+<tr><td>u</td><td>Scenario uncertainty half-width.</td><td>5–60 %</td></tr>
+<tr><td><strong>Action</strong> i</td><td>cᵢ, hᵢ, bᵢ</td><td>Cost ($k), staff-hours, planning-benefit units; safety flag.</td><td>≥0</td></tr>
+</tbody></table>
+<div class="note warn"><b>Measurement note</b>E, K, D, S, L and R are ordinal expert ratings. Treating them as interval-scaled (dividing by 5) is a standard simplification in risk matrices, but it should be made explicit, and it is one reason the index is called a <em>priority index</em> and not a risk probability.</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">3</span>Priority index</h2>
+<h3>3.1 Definition</h3>
+<div class="formula">P(a) = round( clamp<sub>[0,100]</sub> 100 · ( wₑ · E/5 + wₖ · K/5 + w_d · D/5 ) )<small>Implemented in <code>riskValue()</code>, <code>src/domain/risk.ts</code>.</small></div>
+<p>Because each term is in (0, 1] and the weights sum to one, P lies in [20, 100] for valid inputs. Saving a model normalises any positive weight vector, w ← w / Σw (<code>normalizeWeights</code>). A vector with no positive weight is rejected. Each save increments the model version, and forecasts keep the version they were computed with.</p>
+<h3>3.2 Tiering</h3>
+<table class="tight" style="width:60%">
+<thead><tr><th>Tier</th><th>Rule</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><span class="tag r">Critical</span></td><td>P ≥ 80</td><td>Immediate scenario and recovery planning</td></tr>
+<tr><td><span class="tag o">High</span></td><td>65 ≤ P &lt; 80</td><td>Counted as “high-priority asset”</td></tr>
+<tr><td><span class="tag">Elevated</span></td><td>45 ≤ P &lt; 65</td><td>Watch-list</td></tr>
+<tr><td><span class="tag">Moderate</span></td><td>P &lt; 45</td><td>Routine</td></tr>
+</tbody></table>
+<h3>3.3 Default weights</h3>
+<p>The default (wₑ, wₖ, w_d) = (0.30, 0.45, 0.25) puts the most weight on service criticality (consequence first, R2), then exposure, then restoration difficulty. These defaults are expert-set and are the first target for elicitation in a pilot (§9).</p>
+<h3>3.4 Results on the reference workspace</h3>
+<table class="tight">
+<thead><tr><th>Asset</th><th>Name</th><th>Service</th><th class="n">E</th><th class="n">K</th><th class="n">D</th><th class="n">P</th><th>Tier</th></tr></thead>
+<tbody>
+<tr><td>OT-501</td><td>Carrier network controller</td><td>Emergency communications</td><td class="n">4</td><td class="n">5</td><td class="n">4</td><td class="n"><strong>89</strong></td><td>Critical</td></tr>
+<tr><td>OT-101</td><td>Primary substation gateway</td><td>Electric distribution</td><td class="n">4</td><td class="n">5</td><td class="n">3</td><td class="n"><strong>84</strong></td><td>Critical</td></tr>
+<tr><td>OT-201</td><td>Water treatment HMI</td><td>Drinking water supply</td><td class="n">3</td><td class="n">5</td><td class="n">4</td><td class="n"><strong>83</strong></td><td>Critical</td></tr>
+<tr><td>OT-301</td><td>Rail signal controller</td><td>Rail operations</td><td class="n">3</td><td class="n">5</td><td class="n">3</td><td class="n">78</td><td>High</td></tr>
+<tr><td>OT-103</td><td>Substation protection relay</td><td>Electric distribution</td><td class="n">2</td><td class="n">5</td><td class="n">4</td><td class="n">77</td><td>High</td></tr>
+<tr><td>OT-202</td><td>Chemical dosing PLC</td><td>Drinking water supply</td><td class="n">2</td><td class="n">5</td><td class="n">3</td><td class="n">72</td><td>High</td></tr>
+<tr><td>OT-601</td><td>Hospital backup power ATS</td><td>Hospital power continuity</td><td class="n">2</td><td class="n">5</td><td class="n">3</td><td class="n">72</td><td>High</td></tr>
+<tr><td>OT-302</td><td>Dispatch communications gateway</td><td>Rail operations</td><td class="n">4</td><td class="n">4</td><td class="n">2</td><td class="n">70</td><td>High</td></tr>
+<tr><td>OT-401</td><td>Packaging line PLC</td><td>Industrial production</td><td class="n">3</td><td class="n">4</td><td class="n">3</td><td class="n">69</td><td>High</td></tr>
+<tr><td>OT-102</td><td>Distribution SCADA historian</td><td>Electric distribution</td><td class="n">3</td><td class="n">4</td><td class="n">2</td><td class="n">64</td><td>Elevated</td></tr>
+<tr><td>OT-402</td><td>Plant MES gateway</td><td>Industrial production</td><td class="n">4</td><td class="n">3</td><td class="n">2</td><td class="n">61</td><td>Elevated</td></tr>
+<tr><td>OT-203</td><td>Backup pump controller</td><td>Drinking water supply</td><td class="n">2</td><td class="n">4</td><td class="n">2</td><td class="n">58</td><td>Elevated</td></tr>
+</tbody></table>
+<p>Three assets are Critical and six are High. The nine assets with P ≥ 65 match the “High priority assets: 9” figure on the Command Center. The portfolio mean is 73.</p>
+<h3>3.5 Weight sensitivity</h3>
+<table class="tight">
+<thead><tr><th>Weighting (wₑ, wₖ, w_d)</th><th class="n">OT-101</th><th class="n">OT-201</th><th class="n">OT-501</th><th class="n">OT-103</th><th class="n">OT-402</th><th>Top three</th></tr></thead>
+<tbody>
+<tr><td>Default (0.30, 0.45, 0.25)</td><td class="n">84</td><td class="n">83</td><td class="n">89</td><td class="n">77</td><td class="n">61</td><td>OT-501, OT-101, OT-201</td></tr>
+<tr><td>Equal (⅓, ⅓, ⅓)</td><td class="n">80</td><td class="n">80</td><td class="n">87</td><td class="n">73</td><td class="n">60</td><td>OT-501, OT-101, OT-201</td></tr>
+<tr><td>Exposure-led (0.50, 0.30, 0.20)</td><td class="n">82</td><td class="n">76</td><td class="n">86</td><td class="n">66</td><td class="n">66</td><td>OT-501, OT-101, OT-201</td></tr>
+<tr><td>Impact-led (0.20, 0.60, 0.20)</td><td class="n">88</td><td class="n">88</td><td class="n">92</td><td class="n">84</td><td class="n">60</td><td>OT-501, OT-101 / OT-201 (tie)</td></tr>
+</tbody></table>
+<p><strong>Finding.</strong> The top three are the same under all four weightings, so the headline prioritisation is robust to reasonable disagreement about weights. Mid-ranked assets move more: OT-103 (low exposure, high difficulty) drops from 77 to 66 under exposure-led weighting. These are the cases where weight elicitation matters.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">4</span>Scenario-based recovery forecast</h2>
+<h3>4.1 Model</h3>
+<p>For scenario s on asset a supporting service v, with model (w, u):</p>
+<div class="formula">Scenario score  Sc = round( 0.6 · P(a) + 0.4 · 100 · S/5 )</div>
+<div class="formula">Exposure factor  x = (E + L) / 10 ;  severity factor  σ = S / 5 ;  disruption index = round(100 · x · σ)</div>
+<div class="formula">Base duration  B = max(1, T · (0.55 + 0.45 · D / 3))<small>A restoration-difficulty multiplier from 0.70 (D=1) through 1.00 (D=3) to 1.30 (D=5) applied to the unmitigated duration.</small></div>
+<div class="formula">Recovery estimate  H = max(1, B − R / 10)  (hours, one decimal)<small>Readiness shortens recovery by up to 1 hour (R = 10).</small></div>
+<div class="formula">Band  [H · (1 − u), H · (1 + u)] ;  Impact  I = round( M · min(1, 1.5 · x · σ) · B ) ;  Breach ⇔ H &gt; RTO<sub>v</sub></div>
+<p>Implemented in <code>forecastFor()</code>, <code>src/domain/forecast.ts</code>. The result is stored as a ForecastRun with the model version and data mode, so a later change of weights cannot silently rewrite history.</p>
+<h3>4.2 Interpretation of each term</h3>
+<ul>
+<li><strong>Scenario score</strong> combines “how important is the asset” (60%) with “how bad is this event” (40%) to rank scenarios against each other.</li>
+<li><strong>Impact</strong> is in relative <em>service-demand-hours</em>: the demand weight of the service times the share of it disrupted, times the duration. It is for comparing scenarios, not a monetary or population figure.</li>
+<li><strong>Band</strong> is a symmetric planning range of ±u, not a statistical confidence interval; its width is set by the analyst until calibration data exist (§9).</li>
+<li><strong>Breach</strong> compares the point estimate with the service RTO. A conservative variant would compare the upper band; see §8.</li>
+</ul>
+<h3>4.3 Results on the reference scenarios</h3>
+<table class="tight">
+<thead><tr><th>Scenario</th><th>Asset</th><th class="n">S</th><th class="n">L</th><th class="n">T</th><th class="n">R</th><th class="n">Score</th><th class="n">Index</th><th class="n">H (h)</th><th class="n">Band (h)</th><th class="n">Impact</th><th class="n">RTO</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>SC-100 Substation comms interruption</td><td>OT-101</td><td class="n">4</td><td class="n">3</td><td class="n">7</td><td class="n">6</td><td class="n">82</td><td class="n">56</td><td class="n"><strong>6.4</strong></td><td class="n">5.2–7.6</td><td class="n">5,292</td><td class="n">4</td><td><span class="tag r">breach</span></td></tr>
+<tr><td>SC-101 Water HMI service loss</td><td>OT-201</td><td class="n">5</td><td class="n">3</td><td class="n">5</td><td class="n">4</td><td class="n">90</td><td class="n">60</td><td class="n"><strong>5.3</strong></td><td class="n">4.4–6.3</td><td class="n">3,726</td><td class="n">3</td><td><span class="tag r">breach</span></td></tr>
+<tr><td>SC-102 Rail dispatch telemetry outage</td><td>OT-301</td><td class="n">4</td><td class="n">2</td><td class="n">6</td><td class="n">5</td><td class="n">79</td><td class="n">40</td><td class="n"><strong>5.5</strong></td><td class="n">4.5–6.5</td><td class="n">1,980</td><td class="n">2</td><td><span class="tag r">breach</span></td></tr>
+<tr><td>SC-103 Manufacturing line degradation</td><td>OT-401</td><td class="n">3</td><td class="n">4</td><td class="n">10</td><td class="n">7</td><td class="n">65</td><td class="n">42</td><td class="n"><strong>9.3</strong></td><td class="n">7.6–11.0</td><td class="n">2,205</td><td class="n">8</td><td><span class="tag r">breach</span></td></tr>
+</tbody></table>
+<p>All four reference scenarios exceed their service RTO. SC-102 shows the largest relative gap (2.75× the objective); SC-103 the smallest (1.16×), with its lower band (7.6 h) inside the 8 h RTO.</p>
+<h3>4.4 Sensitivity of the SC-100 forecast</h3>
+<div class="two">
+<div>
+<table class="tight">
+<thead><tr><th>Restore difficulty D</th><th class="n">B (h)</th><th class="n">H (h)</th><th>vs 4 h RTO</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="n">4.90</td><td class="n">4.3</td><td>breach</td></tr>
+<tr><td>2</td><td class="n">5.95</td><td class="n">5.4</td><td>breach</td></tr>
+<tr><td>3 (reference)</td><td class="n">7.00</td><td class="n">6.4</td><td>breach</td></tr>
+<tr><td>4</td><td class="n">8.05</td><td class="n">7.4</td><td>breach</td></tr>
+<tr><td>5</td><td class="n">9.10</td><td class="n">8.5</td><td>breach</td></tr>
+</tbody></table>
+</div>
+<div>
+<table class="tight">
+<thead><tr><th>Lever</th><th>Effect on H</th><th>Can it close the 2.4 h gap?</th></tr></thead>
+<tbody>
+<tr><td>Readiness R (1→10)</td><td>−0.1 h per point; max −1.0 h</td><td>No (best 6.0 h)</td></tr>
+<tr><td>Restore difficulty D</td><td>−1.05 h per point (at T = 7)</td><td>No alone (best 4.3 h)</td></tr>
+<tr><td>Unmitigated duration T</td><td>−1.0 h per hour (at D = 3)</td><td>Yes if T ≤ 4.6 h</td></tr>
+<tr><td>Rehearsed actions n</td><td>−2.5 % per action</td><td>Needs n ≥ 15 (only 8 exist)</td></tr>
+</tbody></table>
+</div>
+</div>
+<p><strong>Finding.</strong> Under the current model the RTO gap for SC-100 can only be closed by <em>shortening the unmitigated disruption</em> (detection, isolation and fail-over that contain the event) or by combining a much easier restoration (D = 1) with high readiness. Buying more preparedness actions cannot close it. For a planner this is the most useful result the model gives: <em>structural</em> change is needed. It is also a reminder that the readiness and action coefficients are design assumptions that a pilot must calibrate.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">5</span>Recovery portfolio optimisation</h2>
+<h3>5.1 Formulation</h3>
+<p>Given candidate actions i ∈ A with cost cᵢ, staff-hours hᵢ, benefit bᵢ and safety flag, choose xᵢ ∈ {0,1}:</p>
+<div class="formula">maximise  Σᵢ bᵢ xᵢ   subject to   Σᵢ cᵢ xᵢ ≤ C,   Σᵢ hᵢ xᵢ ≤ Hₘₐₓ,   xᵢ = 0 for unsafe i<small>Two-constraint (multi-dimensional) 0/1 knapsack. Ties in benefit are broken by lower cost.</small></div>
+<h3>5.2 Solution method</h3>
+<p>For |A| ≤ 20 the solver enumerates all 2<sup>|A|</sup> subsets (at most about 1.05 million), which guarantees the global optimum and is fast in a browser. For |A| &gt; 20 a greedy heuristic ranks actions by benefit per unit cost, bᵢ / max(1, cᵢ), and adds each one that still fits both limits. That heuristic is not guaranteed optimal; the solver name is recorded with each run so this is visible (<code>selectPortfolio()</code>, <code>src/domain/optimize.ts</code>). With 8 reference actions the exact method evaluates 256 subsets.</p>
+<h3>5.3 Candidate actions</h3>
+<table class="tight">
+<thead><tr><th>ID</th><th>Action</th><th>Category</th><th class="n">Cost $k</th><th class="n">Hours</th><th class="n">Benefit</th><th class="n">b / c</th></tr></thead>
+<tbody>
+<tr><td>AC-01</td><td>Validate offline restore media</td><td>Readiness</td><td class="n">14</td><td class="n">6</td><td class="n">16</td><td class="n">1.14</td></tr>
+<tr><td>AC-02</td><td>Prepare alternate monitoring path</td><td>Continuity</td><td class="n">22</td><td class="n">8</td><td class="n">22</td><td class="n">1.00</td></tr>
+<tr><td>AC-03</td><td>Tabletop recovery exercise</td><td>Exercise</td><td class="n">12</td><td class="n">9</td><td class="n">12</td><td class="n">1.00</td></tr>
+<tr><td>AC-04</td><td>Stage approved replacement devices</td><td>Readiness</td><td class="n">32</td><td class="n">12</td><td class="n">35</td><td class="n">1.09</td></tr>
+<tr><td>AC-05</td><td>Document cross-team escalation</td><td>Coordination</td><td class="n">8</td><td class="n">4</td><td class="n">9</td><td class="n">1.13</td></tr>
+<tr><td>AC-06</td><td>Validate redundant service pathway</td><td>Continuity</td><td class="n">28</td><td class="n">14</td><td class="n">30</td><td class="n">1.07</td></tr>
+<tr><td>AC-07</td><td>Conduct evidence reconciliation</td><td>Governance</td><td class="n">10</td><td class="n">7</td><td class="n">11</td><td class="n">1.10</td></tr>
+<tr><td>AC-08</td><td>Approve controlled restoration rehearsal</td><td>Exercise</td><td class="n">24</td><td class="n">10</td><td class="n">27</td><td class="n">1.13</td></tr>
+<tr><td colspan="3"><strong>All eight</strong></td><td class="n"><strong>150</strong></td><td class="n"><strong>70</strong></td><td class="n"><strong>162</strong></td><td></td></tr>
+</tbody></table>
+<h3>5.4 Results and constraint sweep</h3>
+<table class="tight">
+<thead><tr><th class="n">Budget $k</th><th class="n">Team-hours</th><th class="n">Benefit</th><th class="n">Cost</th><th class="n">Hours used</th><th>Selected</th><th>Binding limit</th></tr></thead>
+<tbody>
+<tr><td class="n">30</td><td class="n">35</td><td class="n">32</td><td class="n">30</td><td class="n">20</td><td>AC-03, AC-05, AC-07</td><td>budget</td></tr>
+<tr><td class="n">60</td><td class="n">35</td><td class="n">66</td><td class="n">60</td><td class="n">31</td><td>AC-01, AC-05, AC-06, AC-07</td><td>budget</td></tr>
+<tr><td class="n"><strong>90</strong></td><td class="n"><strong>35</strong></td><td class="n"><strong>93</strong></td><td class="n"><strong>86</strong></td><td class="n"><strong>34</strong></td><td><strong>AC-02, AC-04, AC-05, AC-08</strong> (reference)</td><td>hours</td></tr>
+<tr><td class="n">120</td><td class="n">35</td><td class="n">93</td><td class="n">86</td><td class="n">34</td><td>same</td><td>hours</td></tr>
+<tr><td class="n">150</td><td class="n">35</td><td class="n">93</td><td class="n">86</td><td class="n">34</td><td>same</td><td>hours</td></tr>
+<tr><td class="n">90</td><td class="n">20</td><td class="n">57</td><td class="n">54</td><td class="n">20</td><td>AC-02, AC-04</td><td>hours</td></tr>
+<tr><td class="n">90</td><td class="n">50</td><td class="n">99</td><td class="n">90</td><td class="n">41</td><td>AC-01, AC-03, AC-04, AC-05, AC-08</td><td>budget</td></tr>
+<tr><td class="n">150</td><td class="n">70</td><td class="n">162</td><td class="n">150</td><td class="n">70</td><td>all eight</td><td>both</td></tr>
+</tbody></table>
+<p><strong>Finding.</strong> At 35 team-hours, budgets above $90k buy nothing more: <em>staff time, not money, is the binding constraint</em>. Raising hours from 35 to 50 at the same $90k adds 6 benefit units (93 → 99). This is the kind of trade-off a planner can take straight to a budget discussion. Note also that the optimum is not the greedy choice: at $60k it includes AC-06 (ratio 1.07) instead of the higher-ratio AC-08, because AC-06 combines better with the remaining budget.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">6</span>Governance, rehearsal and audit</h2>
+<h3>6.1 Human approval gate</h3>
+<p>The optimiser output is a <em>proposal</em>. It is submitted once to a review queue; a reviewer approves or rejects it and must write a rationale. Only an approved review can become a playbook. This puts the requirement for meaningful human oversight of automated recommendations into the workflow itself, where it cannot be skipped. A rejected portfolio returns the analyst to re-optimise with different limits.</p>
+<h3>6.2 Simulation playbook and exercise model</h3>
+<p>The approved actions become playbook tasks. Ticking a task changes only the local record. When every task is complete, an exercise outcome is computed:</p>
+<div class="formula">Ĥ<sub>sim</sub> = max(0.5, H · (1 − 0.025 · n))  ;  within RTO ⇔ Ĥ<sub>sim</sub> ≤ RTO<sub>v</sub><small>n = number of actions in the approved portfolio (<code>simulatedRecovery()</code>). Reference: 6.4 × (1 − 0.10) = 5.8 h &gt; 4 h, a breach.</small></div>
+<div class="note warn"><b>Status of the exercise model</b>This rule is a deterministic stand-in so that the full loop can be demonstrated. In a pilot it is replaced by the <em>measured</em> time-to-restore from a tabletop or functional exercise, entered by the exercise lead. The validation metrics below are designed for that measured data.</div>
+<h3>6.3 Audit</h3>
+<p>Every state change produces an audit event {id, type, details, timestamp, actor}, where the actor is the signed-in analyst. The newest 200 events are kept and can be exported as CSV. Workspace backups (JSON) preserve full state for reproducibility. In the prototype this audit trail is a demonstration control; it is not tamper-proof storage.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">7</span>Validation</h2>
+<h3>7.1 Metrics</h3>
+<div class="formula">MAE = (1/n) Σⱼ | Ĥ<sub>sim,j</sub> − H<sub>j</sub> |      RMSE = √( (1/n) Σⱼ ( Ĥ<sub>sim,j</sub> − H<sub>j</sub> )² )<small><code>exerciseError()</code>; shown as N/A until at least one exercise exists. Reference run: one exercise, |5.8 − 6.4| = 0.6 h, so MAE = RMSE = 0.60 h.</small></div>
+<p>MAE is read in hours and is robust; RMSE penalises large misses, which matter most for RTO decisions. RMSE much larger than MAE indicates occasional large errors.</p>
+<h3>7.2 Readiness checklist (as shown in the Validation Laboratory)</h3>
+<table class="tight">
+<thead><tr><th style="width:24%">Check</th><th>Current state</th><th style="width:14%">Status</th></tr></thead>
+<tbody>
+<tr><td>Data provenance</td><td>Public and synthetic sources distinguished</td><td>Documented</td></tr>
+<tr><td>Calibration</td><td>Priority index not calibrated</td><td>Pending</td></tr>
+<tr><td>Hold-out assessment</td><td>Independent OT data not available</td><td>Pending</td></tr>
+<tr><td>Recovery error</td><td>Synthetic-only metrics</td><td>Documented</td></tr>
+<tr><td>Safety gate</td><td>No live control functionality</td><td>Documented</td></tr>
+<tr><td>Reproducibility</td><td>Saved runs and inputs in local storage</td><td>Documented</td></tr>
+</tbody></table>
+<h3>7.3 Verification performed</h3>
+<p>The engines are covered by automated unit tests (<code>src/domain/engines.test.ts</code>, <code>src/nav.test.ts</code>; 12 tests passing). Every number in this paper was recomputed from the reference implementation, and the screenshots in the companion atlas were captured from a full run of the workflow.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">8</span>Assumptions and limitations</h2>
+<table class="tight">
+<thead><tr><th style="width:30%">Assumption</th><th>Effect</th><th style="width:30%">Mitigation / next step</th></tr></thead>
+<tbody>
+<tr><td>Ordinal ratings treated as interval values</td><td>Distances between scores (e.g. 2→3 vs 4→5) treated as equal.</td><td>Anchor each level with written definitions; test rank stability (§3.5).</td></tr>
+<tr><td>Fixed duration coefficients 0.55/0.45, readiness R/10, impact ×1.5</td><td>Forecast shape is designed, not learned.</td><td>Fit to pilot exercise data; report before/after error.</td></tr>
+<tr><td>Symmetric band ±u</td><td>Recovery times are usually right-skewed; the upper tail is understated.</td><td>Use an asymmetric or empirical quantile band; judge breach on the upper bound.</td></tr>
+<tr><td>Single-asset scenarios</td><td>No cascade across dependent assets/services.</td><td>Propagate through the dependency graph (Dependency Explorer).</td></tr>
+<tr><td>Independent, additive action benefits</td><td>Ignores synergies and prerequisites.</td><td>Add precedence and interaction terms; scenario-specific benefits.</td></tr>
+<tr><td>Likelihood as a planning judgement</td><td>Not a frequency; cannot give expected loss.</td><td>Use threat-intelligence-informed priors only after validation.</td></tr>
+<tr><td>Exercise rule tied to action count</td><td>MAE/RMSE currently measure the rule, not reality.</td><td>Replace with measured exercise times.</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter">
+<h2><span class="num">9</span>Proposed pilot validation protocol</h2>
+<ol class="steps">
+<li><strong>Scope.</strong> One sector partner, one or two critical services, 15–40 OT assets from an authorised inventory imported by CSV. No network connection to the OT environment.</li>
+<li><strong>Elicitation.</strong> Structured workshop with operators to anchor rating levels and elicit weights (e.g. pairwise comparison). Record dispersion between experts.</li>
+<li><strong>Scenario set.</strong> 10–20 scenarios built from historical incidents, ATT&amp;CK for ICS techniques and KEV-listed products in the inventory, reviewed by the partner.</li>
+<li><strong>Baseline.</strong> Run uncalibrated forecasts; freeze them (model version stamp) before any exercise.</li>
+<li><strong>Exercises.</strong> Tabletop or functional exercises measure time-to-restore per scenario; record it in place of the simulated rule.</li>
+<li><strong>Calibration.</strong> Fit duration, readiness and action coefficients on a training subset; evaluate MAE/RMSE on held-out scenarios; compare with baseline and with expert-only estimates.</li>
+<li><strong>Decision quality.</strong> Compare optimiser portfolios with portfolios chosen manually by planners under identical limits (benefit, cost, reviewer agreement).</li>
+<li><strong>Reporting.</strong> Publish error metrics, rank stability, reviewer rationales and limitations; decide go/no-go for Phase 2.</li>
+</ol>
+</section>
+
+<section class="chapter">
+<h2><span class="num">10</span>Ethics, safety and security</h2>
+<ul>
+<li><strong>No control-plane capability.</strong> The software has no code that scans, polls, configures, patches, isolates or restores devices. Playbook ticks only change a record.</li>
+<li><strong>Data minimisation.</strong> Workspace data stays in the browser. The prototype holds no secrets; the interface warns users not to place a Groq API key in it.</li>
+<li><strong>Sensitive information.</strong> A real asset inventory with vulnerability references is sensitive. Pilots must handle exports and backups under the partner's information-protection rules.</li>
+<li><strong>AI governance.</strong> Any future language-model assistant sits behind an authenticated gateway, with read-only tools and a human reviewer, and never receives protected operational data without approval.</li>
+<li><strong>Honest communication.</strong> Indices, estimates and synthetic outcomes are labelled as such in the interface, reports and this paper.</li>
+</ul>
+</section>
+
+<section class="chapter">
+<h2><span class="num">11</span>Conclusion</h2>
+<p>PREDICT-OT shows that a deliberately simple, fully transparent chain (priority index → scenario forecast → constrained optimisation → human approval → rehearsal → error measurement) can turn scattered OT security evidence into accountable recovery decisions. On the reference workspace the method gives three practical insights: a prioritisation that is stable across plausible weightings; RTO gaps in all four scenarios, which preparation alone cannot close; and staff time, rather than money, as the binding resource. The next step is the pilot in §9, which will replace design coefficients with calibrated ones and simulated outcomes with measured ones.</p>
+<h3>References</h3>
+<ol class="small">
+<li>NIST. <em>The NIST Cybersecurity Framework (CSF) 2.0</em>. NIST CSWP 29, 2024.</li>
+<li>NIST. <em>Guide to Operational Technology (OT) Security</em>. SP 800-82 Rev. 3, 2023.</li>
+<li>ISA/IEC 62443 series. <em>Security for industrial automation and control systems</em>.</li>
+<li>CISA. Known Exploited Vulnerabilities Catalog. cisa.gov/known-exploited-vulnerabilities-catalog</li>
+<li>NIST. National Vulnerability Database API. nvd.nist.gov/developers/vulnerabilities</li>
+<li>MITRE. ATT&amp;CK for Industrial Control Systems. attack.mitre.org/matrices/ics/</li>
+<li>CISA. ICS Advisories. cisa.gov/news-events/cybersecurity-advisories</li>
+<li>Kellerer, H., Pferschy, U., Pisinger, D. <em>Knapsack Problems</em>. Springer, 2004 (multi-dimensional knapsack).</li>
+<li>Hyndman, R. J., Koehler, A. B. “Another look at measures of forecast accuracy.” <em>International Journal of Forecasting</em> 22(4), 2006.</li>
+</ol>
+</section>

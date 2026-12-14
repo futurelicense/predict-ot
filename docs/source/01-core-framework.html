@@ -1,0 +1,262 @@
+{{toc}}
+
+<section class="chapter">
+<h2><span class="num">0</span>Executive summary</h2>
+<p><strong>PREDICT-OT</strong> is a cyber-resilience intelligence platform for <strong>operational technology (OT)</strong>, meaning the control systems behind electricity, water, rail, manufacturing, emergency communications and hospital power. It answers four questions that operators, sector planners and regulators currently answer in separate spreadsheets, tabletop notes and slide decks:</p>
+<ol>
+  <li><strong>Which assets matter most?</strong> A transparent, weighted <em>priority index</em> (0–100) combines exposure, service criticality and restoration difficulty.</li>
+  <li><strong>If a disruption happens, how long will the service be down, and will we miss the recovery-time objective (RTO)?</strong> A scenario-based <em>recovery forecast</em> gives the expected hours, an uncertainty band, a service-impact estimate and an explicit RTO-breach verdict.</li>
+  <li><strong>With limited money and staff hours, which preparedness actions give the most benefit?</strong> An exact <em>portfolio optimiser</em> (two-constraint 0/1 knapsack) selects the best set of safe actions.</li>
+  <li><strong>Who approved it, and did the rehearsal confirm the forecast?</strong> A <em>human review gate</em>, simulation playbooks, synthetic exercises, error metrics (MAE/RMSE) and a complete audit trail make every decision traceable.</li>
+</ol>
+<p>The framework runs as <strong>ASSESS / MODEL → PREDICT → PRIORITISE &amp; OPTIMISE → DELIVER</strong>, implemented as six stations (Assess, Model, Predict, Fit, Approve, Rehearse) across 14 application modules. The current build is a <strong>local, browser-only research prototype</strong>: it stores its data in the analyst's browser, has no connection to live control systems, and labels every number as a scenario estimate, not a probability.</p>
+<div class="kpis">
+  <div><b>84</b><span>Priority · OT-101</span></div>
+  <div><b>6.4 h</b><span>Forecast vs 4 h RTO</span></div>
+  <div><b>93</b><span>Benefit · $86k / 34 h</span></div>
+  <div><b>5.8 h</b><span>Rehearsed recovery</span></div>
+</div>
+<p class="small muted">Values from the built-in synthetic demonstration (scenario SC-100, “Substation communications interruption”), reproduced exactly by the code in <code>src/domain</code>.</p>
+<div class="note"><b>Deliverables in this pack</b>(1) this Core Framework Document; (2) Technical &amp; Process Flow Diagrams with a reading guide for each; (3) Methodology White Paper; (4) README &amp; User Guide; (5) Screenshot Atlas; plus the combined PDF pack and the raw screenshots in <code>docs/screenshots/</code>.</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">1</span>The problem</h2>
+<h3>1.1 Context</h3>
+<p>Critical services now depend on networked OT: substation gateways, SCADA historians, water-treatment HMIs, chemical-dosing PLCs, rail signal controllers and hospital automatic transfer switches. A cyber incident in OT is a <em>service-continuity</em> problem as much as an information-security one. What matters to the public is how long water, power or rail service is degraded, not whether a vulnerability exists in the abstract.</p>
+<h3>1.2 Gaps that PREDICT-OT addresses</h3>
+<table>
+<thead><tr><th style="width:26%">Gap</th><th>What happens today</th><th style="width:30%">PREDICT-OT response</th></tr></thead>
+<tbody>
+<tr><td><strong>Vulnerability ≠ consequence</strong></td><td>Public catalogues (CISA KEV, NIST NVD) list vulnerabilities but say nothing about which <em>service</em> fails, for how long, or against which objective.</td><td>Links every asset to a critical service with an RTO, so each score is read against a consequence.</td></tr>
+<tr><td><strong>Opaque prioritisation</strong></td><td>Risk rankings come from black-box tools or expert judgement that cannot be reproduced or audited.</td><td>A three-weight, versioned, normalised index whose formula is published and unit-tested.</td></tr>
+<tr><td><strong>Recovery is not forecast</strong></td><td>Plans state RTOs but rarely estimate whether a realistic disruption would exceed them.</td><td>Scenario forecasts give hours, an uncertainty band and an explicit RTO-breach flag.</td></tr>
+<tr><td><strong>Ad-hoc resource allocation</strong></td><td>Preparedness budgets and responder hours are allocated by habit or seniority.</td><td>Exact optimisation under both budget and team-hour limits, excluding unsafe actions.</td></tr>
+<tr><td><strong>Weak accountability</strong></td><td>Decisions are recorded in email or meeting minutes, if at all.</td><td>Mandatory written rationale, human approval gate, and an audit event for every change.</td></tr>
+<tr><td><strong>No learning loop</strong></td><td>Exercise results are not compared with what was predicted.</td><td>Exercises recorded against the forecast; MAE and RMSE track forecast error over time.</td></tr>
+</tbody></table>
+<h3>1.3 Problem statement</h3>
+<div class="note"><b>Problem statement</b>Owners and regulators of critical OT services lack a transparent, repeatable and auditable way to move from <em>evidence about assets</em> to a <em>forecast of service disruption</em>, to an <em>optimal, approved allocation of limited recovery resources</em>, and then to <em>measured learning from rehearsal</em>, without connecting analytical tools to the live control environment.</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">2</span>Framework overview</h2>
+<p>PREDICT-OT is organised as a four-phase lifecycle, implemented as six operational stations. One record (an asset, then a scenario, a forecast, a portfolio, a decision, a playbook and an exercise) travels through all of them, so every output can be traced back to its inputs.</p>
+<table>
+<thead><tr><th style="width:17%">Phase</th><th style="width:14%">Station</th><th>Purpose</th><th style="width:26%">Main output</th></tr></thead>
+<tbody>
+<tr><td rowspan="2"><strong>ASSESS / MODEL</strong></td><td>01 Assess</td><td>Register OT assets, the critical services they support, and recovery objectives (RTO/RPO).</td><td>Asset &amp; service register</td></tr>
+<tr><td>02 Model</td><td>Turn exposure, criticality and restoration difficulty into one priority. The score ranks work. It is not a probability.</td><td>Priority index 0–100, tier; model version</td></tr>
+<tr><td><strong>PREDICT</strong></td><td>03 Predict</td><td>Apply a disruption scenario and estimate recovery hours, a band around it, impact, and a verdict against the service objective.</td><td>Forecast run with RTO verdict</td></tr>
+<tr><td><strong>PRIORITISE &amp; OPTIMISE</strong></td><td>04 Fit</td><td>Keep only safe actions that fit the budget and staff-hours; maximise planning benefit.</td><td>Optimal recovery portfolio</td></tr>
+<tr><td rowspan="2"><strong>DELIVER</strong></td><td>05 Approve</td><td>Hold the portfolio until a person records an approval or rejection with a rationale.</td><td>Review decision, playbook</td></tr>
+<tr><td>06 Rehearse</td><td>Time completed tasks in a synthetic exercise; compare with the forecast; report.</td><td>Exercise outcome, MAE/RMSE, report</td></tr>
+</tbody></table>
+<h3>2.1 Design principles</h3>
+<ul>
+<li><strong>Transparency over sophistication.</strong> Every formula fits on one line and is reproduced in the White Paper and in unit tests.</li>
+<li><strong>Human in the loop.</strong> No portfolio becomes a playbook without a named person's written rationale.</li>
+<li><strong>Safety by construction.</strong> No code path sends commands, scans networks or changes devices. Actions marked unsafe are excluded from optimisation.</li>
+<li><strong>Honest labelling.</strong> Scores are “priority indices”, forecasts are “scenario estimates”, exercises are “synthetic tabletop”. The interface shows these labels throughout.</li>
+<li><strong>Reproducibility.</strong> Model versions are stamped on each forecast; full workspace backups can be exported and restored.</li>
+<li><strong>Data minimisation.</strong> Data stays in the analyst's browser; the AI copilot works offline and sends nothing to an external provider.</li>
+</ul>
+</section>
+
+<section class="chapter">
+<h2><span class="num">3</span>Architecture</h2>
+<p>The platform is a single-page web application with four layers. The presentation layer renders 14 modules. A state layer of three stores holds the session, interface state and the <em>workspace</em>, the single source of truth. A layer of pure domain engines performs every calculation. A persistence layer saves to browser storage and handles imports and exports. Public intelligence sources and the Groq language model are registered but deliberately <strong>outside the trust boundary</strong> and not connected.</p>
+{{fig:architecture|PREDICT-OT system architecture. Layers 1–4 run entirely in the browser; the dashed red zone shows registered-but-unconnected external systems and the future integration path.}}
+<h3>3.1 Technology stack</h3>
+<table class="tight">
+<thead><tr><th style="width:24%">Concern</th><th>Choice</th><th style="width:40%">Notes</th></tr></thead>
+<tbody>
+<tr><td>User interface</td><td>React 19, TypeScript 5.9</td><td>Hash routing (<code>#/forecast</code>, <code>#/governance</code> …)</td></tr>
+<tr><td>Build &amp; dev server</td><td>Vite 6</td><td><code>npm run dev</code>, <code>npm run build</code>; static output in <code>dist/</code></td></tr>
+<tr><td>State management</td><td>Zustand 5 + persist middleware</td><td>Storage keys <code>predict-ot.workspace.v1</code>, <code>predict-ot.session.v1</code></td></tr>
+<tr><td>Domain logic</td><td>Pure TypeScript modules in <code>src/domain</code></td><td>risk, forecast, optimize, copilot, report, csv, workspace, seed</td></tr>
+<tr><td>Testing</td><td>Vitest 3</td><td>12 tests across engines and navigation (all passing at the time of writing)</td></tr>
+<tr><td>Persistence</td><td>Browser localStorage, in-memory fallback</td><td>No server, no database; JSON backup for portability</td></tr>
+<tr><td>Standalone build</td><td><code>PREDICT-OT_V2_Interactive_Platform.html</code></td><td>A single-file build that opens in a browser with no installation</td></tr>
+</tbody></table>
+<h3>3.2 Source layout</h3>
+<pre>src/
+  App.tsx, main.tsx, nav.ts        routing, 14-module navigation, page titles
+  components/  Shell, ui, tour/    layout, shared widgets, animated guided tour
+  pages/       16 pages            landing, login + 14 workspace modules
+  store/       session, ui, workspace   Zustand stores (all state changes)
+  domain/      risk, forecast, optimize, copilot, report, csv, workspace, seed, types
+  lib/         format, exchange    formatting, CSV/JSON/TXT downloads</pre>
+</section>
+
+<section class="chapter">
+<h2><span class="num">4</span>Methodology (summary)</h2>
+<p>The full derivation, assumptions and worked examples are in the <strong>Methodology White Paper</strong>. The core calculations are:</p>
+<div class="formula">P = 100 · ( wₑ · E/5 + wₖ · K/5 + w_d · D/5 ),  with wₑ + wₖ + w_d = 1<small>Priority index. E = exposure, K = criticality, D = restoration difficulty (each scored 1–5). Default weights 0.30 / 0.45 / 0.25. Tier: ≥80 Critical, ≥65 High, ≥45 Elevated, otherwise Moderate.</small></div>
+<div class="formula">B = max(1, T · (0.55 + 0.45 · D/3)) ;  H = max(1, B − R/10) ;  band = [H(1−u), H(1+u)] ;  breach ⇔ H &gt; RTO<small>Recovery forecast. T = unmitigated scenario hours, R = recovery readiness (1–10), u = uncertainty (default 18%).</small></div>
+<div class="formula">maximise Σ bᵢxᵢ  subject to  Σ cᵢxᵢ ≤ Budget,  Σ hᵢxᵢ ≤ Hours,  xᵢ ∈ {0,1}, unsafe actions excluded<small>Recovery portfolio optimisation, solved exactly by enumerating all 2ⁿ subsets (n ≤ 20), else by a benefit-per-cost greedy heuristic.</small></div>
+<div class="formula">MAE = (1/n) Σ |simulatedᵢ − forecastᵢ| ;  RMSE = √( (1/n) Σ (simulatedᵢ − forecastᵢ)² )<small>Validation metrics over recorded exercises.</small></div>
+{{fig:forecastPipeline|Forecast computation pipeline with the SC-100 worked example: inputs (left), each calculation step (centre) and the stored outputs (right).}}
+</section>
+
+<section class="chapter">
+<h2><span class="num">5</span>Implementation process</h2>
+<h3>5.1 How the platform is used: the operating procedure</h3>
+<ol class="steps">
+<li><strong>Prepare the workspace.</strong> Sign in with name, organisation and role. Start from the synthetic demonstration or a blank workspace (<em>Command Center → Blank workspace</em>).</li>
+<li><strong>Assess.</strong> Register critical services (sector, criticality, demand weight, RTO), then assets (criticality, exposure, restore difficulty, RTO, RPO, site), by form or by CSV import (<em>Data &amp; Sources</em>).</li>
+<li><strong>Model.</strong> Review or adjust the three weights and the uncertainty band in the <em>Exposure &amp; Risk Studio</em>; saving creates a new model version.</li>
+<li><strong>Scenario.</strong> In the <em>Scenario Laboratory</em> create a disruption case against a registered asset: severity, likelihood, unmitigated hours, readiness, owner.</li>
+<li><strong>Predict.</strong> In <em>Disruption Forecasting</em>, run the active scenario. The forecast is saved with its model version and shows whether the RTO is exceeded.</li>
+<li><strong>Optimise.</strong> In <em>Recovery Optimization</em>, enter the available budget ($k) and team-hours, calculate the portfolio, and submit it for review.</li>
+<li><strong>Approve.</strong> A reviewer opens <em>Governance &amp; Audit</em>, approves or rejects, and must write a rationale.</li>
+<li><strong>Playbook.</strong> In <em>Recovery Playbooks</em>, create the playbook from the approval and tick tasks as the tabletop proceeds.</li>
+<li><strong>Rehearse.</strong> When every task is done, record the synthetic exercise outcome (<em>Exercise &amp; Outcomes</em>).</li>
+<li><strong>Validate &amp; report.</strong> Check MAE/RMSE and the readiness checklist in the <em>Validation Laboratory</em>; generate a report; export audit CSV and JSON backup.</li>
+</ol>
+<div class="note"><b>Run simulation</b>Steps 4–10 can be played automatically with <em>Run simulation</em>. It calls the same store actions on the live pages, stops at the approval gate for a person's decision (by default), labels every automated action in the audit trail, and lets the user discard the run, which restores the pre-run snapshot.</div>
+<h3>5.2 Adoption roadmap</h3>
+<table>
+<thead><tr><th style="width:15%">Phase</th><th>Scope</th><th style="width:30%">Exit criteria</th></tr></thead>
+<tbody>
+<tr><td><strong>0 · Prototype</strong> <span class="tag">current</span></td><td>Local browser workspace, synthetic data, offline copilot, full governance flow, unit-tested engines.</td><td>End-to-end flow demonstrated; documentation pack complete.</td></tr>
+<tr><td><strong>1 · Research pilot</strong></td><td>One sector partner; asset register from an authorised inventory (CSV import); tabletop exercises with real responders; weights elicited from operators.</td><td>≥10 recorded exercises; MAE/RMSE reported; documented weight rationale.</td></tr>
+<tr><td><strong>2 · Calibrated model</strong></td><td>Fit forecast coefficients (0.55/0.45 duration factors, readiness effect, action effect) to pilot outcomes; hold-out evaluation; sensitivity analysis.</td><td>Calibrated error lower than the uncalibrated baseline on a hold-out set.</td></tr>
+<tr><td><strong>3 · Connected evidence</strong></td><td>Server-side validated connectors for KEV/NVD/MITRE ICS with snapshots and CPE mapping; enterprise identity; immutable audit storage.</td><td>Security review passed; connector provenance logged.</td></tr>
+<tr><td><strong>4 · Governed AI assist</strong></td><td>Groq model behind an authenticated gateway, restricted to approved read-only tools (<code>get_asset_profile</code>, <code>get_risk_run</code>, <code>get_forecast_run</code>, <code>get_review_status</code>), with a human reviewer.</td><td>Red-team review; no write or control capability.</td></tr>
+</tbody></table>
+<h3>5.3 Deployment</h3>
+<p>For the prototype: <code>npm install</code> then <code>npm run dev</code> (development) or <code>npm run build</code>, which produces a static site in <code>dist/</code> that any static web host can serve. Alternatively, open <code>PREDICT-OT_V2_Interactive_Platform.html</code> directly. No back-end, API key or database is needed. Each browser profile keeps its own workspace. JSON backups can be exported; a restore button is still to be added (see Limitations).</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">6</span>Functional modules</h2>
+{{fig:moduleMap|The 14 modules grouped by framework section, with the shared top bar, footer bar and guided tour.}}
+<table class="tight">
+<thead><tr><th style="width:23%">Module</th><th>What it does</th><th style="width:27%">Creates / reads</th></tr></thead>
+<tbody>
+<tr><td><strong>Command Center</strong></td><td>Headline KPIs, cross-sector risk distribution, operational readiness counts, framework lifecycle, latest scenario evaluations, data boundaries.</td><td>Reads all records</td></tr>
+<tr><td><strong>Data &amp; Sources</strong></td><td>Registry of 6 public sources (all “Not connected”), connector architecture notes, CSV template/import/export, evidence access tiers (Public, Authorized, Synthetic, Protected).</td><td>Creates assets (CSV)</td></tr>
+<tr><td><strong>Asset &amp; Service Registry</strong></td><td>Sector-filtered asset register, add/remove assets and services, asset detail, dependency summary.</td><td>Asset, Service</td></tr>
+<tr><td><strong>Exposure &amp; Risk Studio</strong></td><td>Edit weights and uncertainty; per-asset priority profile; computational method panel.</td><td>RiskModel vN</td></tr>
+<tr><td><strong>Dependency Explorer</strong></td><td>Asset → service graph and services against their continuity objectives.</td><td>Reads assets, services</td></tr>
+<tr><td><strong>Scenario Laboratory</strong></td><td>Scenario portfolio; create scenarios; set the active scenario.</td><td>Scenario SC-*</td></tr>
+<tr><td><strong>Disruption Forecasting</strong></td><td>Run the active scenario; recovery estimate, interval, RTO; sensitivity chart; saved runs.</td><td>ForecastRun FC-*</td></tr>
+<tr><td><strong>Recovery Optimization</strong></td><td>Budget and team-hour constraints, 8 candidate actions, optimal portfolio, solver result, submit for review.</td><td>OptimRun OP-*, Review RV-*</td></tr>
+<tr><td><strong>Recovery Playbooks</strong></td><td>Create playbook from approval; tick simulation tasks; record exercise.</td><td>Playbook PB-*</td></tr>
+<tr><td><strong>Exercise &amp; Outcomes</strong></td><td>Exercise log: predicted vs simulated vs RTO, within-RTO and breach counts.</td><td>Exercise EX-*</td></tr>
+<tr><td><strong>Validation Laboratory</strong></td><td>Forecast runs, evaluations, MAE, RMSE, predicted-vs-simulated chart, readiness checklist, validity threats.</td><td>Reads runs, exercises</td></tr>
+<tr><td><strong>Governance &amp; Audit</strong></td><td>Human review queue, approve/reject with rationale, guardrails, event history, audit CSV, backup.</td><td>Review decision, AuditEvent</td></tr>
+<tr><td><strong>Reports &amp; Evidence</strong></td><td>Five templates (risk &amp; resilience brief, recovery planning summary, scenario evaluation, model verification note, public-data integration status); archive; .txt export; print.</td><td>Report RP-*</td></tr>
+<tr><td><strong>Run simulation</strong> (shell)</td><td>Plays the full workflow for one scenario on the live modules, with pause/step/speed, a wait at the human gate, live metrics, and keep or discard (snapshot restore) at the end.</td><td>All records above, attributed to “Simulation · analyst”</td></tr>
+<tr><td><strong>Advisory Copilot</strong></td><td>Offline explanations of risk posture, forecast and RTO gap, portfolio, evidence gaps; documents the allowed future AI tools.</td><td>Comment (Q&amp;A)</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter">
+<h2><span class="num">7</span>Process flow and governance</h2>
+<p>Figure 4 links every functionality into one flow. Steps 01–03 build the evidence and assumptions, 04 predicts, 05 optimises, 06 is the human gate, 07–08 rehearse, and 09 validates and reports. The red loop sends a rejected portfolio back for re-optimisation. The dashed teal loop feeds validation error back into a new model version. Every step writes to the audit trail.</p>
+{{fig:processFlow|End-to-end process flow linking all functionalities (detailed reading guide in the Technical &amp; Process Flow Diagrams document).}}
+{{fig:governance|Governance state machine: the four gates a portfolio must pass before a rehearsal can be recorded.}}
+</section>
+
+<section class="chapter">
+<h2><span class="num">8</span>Inputs and outputs</h2>
+<h3>8.1 Inputs</h3>
+<table class="tight">
+<thead><tr><th style="width:18%">Input</th><th style="width:30%">Fields</th><th>Validation / range</th><th style="width:17%">Entered in</th></tr></thead>
+<tbody>
+<tr><td><strong>Analyst session</strong></td><td>name, organisation, role</td><td>Name required; roles: Research analyst, Sector planner, Recovery reviewer, Exercise lead</td><td>Sign-in</td></tr>
+<tr><td><strong>Critical service</strong></td><td>name, sector, criticality, demand weight, RTO</td><td>Unique name; criticality 1–5; demand 1–100,000; RTO 1–168 h</td><td>Asset Registry</td></tr>
+<tr><td><strong>OT asset</strong></td><td>name, sector, service, criticality, exposure, restore difficulty (condition), RTO, RPO, site, CVE ref.</td><td>Scores clamped 1–5; RTO 1–168 h; RPO 0–168 h; name and site required; an unknown service is created automatically</td><td>Asset Registry</td></tr>
+<tr><td><strong>Asset CSV</strong></td><td><code>id,name,sector,service,criticality, exposure,condition,site,rto,rpo</code> (+ optional <code>cve</code>)</td><td>All 10 columns required; scores 1–5; RTO/RPO ≥ 0; duplicate IDs skipped; whole file rejected on an invalid row</td><td>Data &amp; Sources</td></tr>
+<tr><td><strong>Risk model</strong></td><td>exposure, impact, readiness weights; uncertainty %</td><td>At least one positive weight; normalised to sum 1; uncertainty 5–60%</td><td>Risk Studio</td></tr>
+<tr><td><strong>Scenario</strong></td><td>title, asset, severity, likelihood, unmitigated hours, readiness, owner</td><td>Severity/likelihood 1–5; hours 1–168; readiness 1–10; asset must exist</td><td>Scenario Lab</td></tr>
+<tr><td><strong>Constraints</strong></td><td>budget ($ thousands), team-hours</td><td>0–1000 each</td><td>Optimization</td></tr>
+<tr><td><strong>Candidate actions</strong></td><td>id, name, cost, hours, benefit, category, safe</td><td>8 built-in actions (AC-01…AC-08); unsafe excluded</td><td>Built-in</td></tr>
+<tr><td><strong>Decision</strong></td><td>Approve / Reject + rationale</td><td>Rationale mandatory; only “Under Review” items</td><td>Governance</td></tr>
+<tr><td><strong>Workspace backup</strong></td><td>full JSON</td><td>Validated by <code>restore()</code> (needs <code>mode</code> and <code>assets</code>; merged with defaults); no interface control yet</td><td>Store only</td></tr>
+</tbody></table>
+<h3>8.2 Outputs</h3>
+<table class="tight">
+<thead><tr><th style="width:22%">Output</th><th>Content</th><th style="width:24%">Where / format</th></tr></thead>
+<tbody>
+<tr><td><strong>Priority profile</strong></td><td>Index 0–100 and tier per asset; sector averages</td><td>Risk Studio, Command Center</td></tr>
+<tr><td><strong>Forecast run (FC-*)</strong></td><td>Scenario score, disruption index, recovery hours, low/high band, impact, RTO breach, confidence, model version, data mode</td><td>Forecasting; stored in workspace</td></tr>
+<tr><td><strong>Portfolio (OP-*)</strong></td><td>Selected actions, total benefit, cost, hours, limits, solver, status</td><td>Optimization</td></tr>
+<tr><td><strong>Review (RV-*)</strong></td><td>Status, rationale, timestamps</td><td>Governance</td></tr>
+<tr><td><strong>Playbook (PB-*) &amp; Exercise (EX-*)</strong></td><td>Task checklist; forecast vs simulated recovery vs RTO; within-RTO flag</td><td>Playbooks, Exercises</td></tr>
+<tr><td><strong>Validation metrics</strong></td><td>MAE, RMSE, run counts, readiness checklist</td><td>Validation Laboratory</td></tr>
+<tr><td><strong>Report (RP-*)</strong></td><td>Classification, framework, sources status, method, latest forecast/portfolio/exercise, limitations</td><td><code>PREDICT-OT-RP-*.txt</code>, print</td></tr>
+<tr><td><strong>Data exports</strong></td><td>Asset register; audit trail; full workspace</td><td><code>predict-ot-assets.csv</code>, <code>predict-ot-audit.csv</code>, <code>predict-ot-workspace-backup.json</code></td></tr>
+<tr><td><strong>Copilot explanations</strong></td><td>Plain-language answers citing the stored records (last 40 kept)</td><td>Advisory Copilot</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter">
+<h2><span class="num">9</span>Use cases</h2>
+<table>
+<thead><tr><th style="width:22%">Use case</th><th>Actor &amp; trigger</th><th style="width:38%">How PREDICT-OT is used / value</th></tr></thead>
+<tbody>
+<tr><td><strong>UC-1 Electric distribution readiness</strong></td><td>Grid reliability team preparing for a substation communications outage (SC-100).</td><td>Forecast 6.4 h against a 4 h RTO shows a gap; the optimiser picks 4 actions for $86k / 34 h; the rehearsal brings recovery to 5.8 h, still a breach. This argues for structural change, not just more preparation.</td></tr>
+<tr><td><strong>UC-2 Water utility HMI loss</strong></td><td>Water operations team; drinking-water supply RTO 3 h (SC-101).</td><td>Highest scenario score (90); forecast 5.3 h (4.4–6.3). Prioritises chemical-dosing PLC and HMI recovery media.</td></tr>
+<tr><td><strong>UC-3 Rail telemetry outage</strong></td><td>Transit safety team; rail RTO 2 h (SC-102).</td><td>Forecast 5.5 h is far past 2 h. Supports a business case for a redundant dispatch pathway.</td></tr>
+<tr><td><strong>UC-4 Cross-sector regulator view</strong></td><td>Sector regulator or national resilience planner.</td><td>Compares sector risk bars (Communications 89%, Energy 75%…) and RTO gaps across six sectors to target oversight and funding.</td></tr>
+<tr><td><strong>UC-5 Tabletop exercise design</strong></td><td>Exercise lead running a recovery tabletop.</td><td>Approved playbook becomes the checklist; the outcome is recorded and compared with the forecast; MAE/RMSE accumulate.</td></tr>
+<tr><td><strong>UC-6 Budget negotiation</strong></td><td>Planner asked “what would another $30k buy?”</td><td>Sweeping constraints shows that at 35 team-hours, budgets above $90k add nothing; staff time is the binding constraint.</td></tr>
+<tr><td><strong>UC-7 Research &amp; teaching</strong></td><td>University or training programme.</td><td>A safe, offline, synthetic environment for teaching OT resilience analytics and governance.</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter">
+<h2><span class="num">10</span>Limitations</h2>
+<div class="note red"><b>Read before use</b>PREDICT-OT is a research prototype. It must not be used to make operational decisions on live OT systems without independent validation and authorised operators.</div>
+<ol>
+<li><strong>Synthetic data.</strong> The demonstration assets, services, scenarios and CVE references are fixtures, not findings on deployed systems.</li>
+<li><strong>Uncalibrated index.</strong> The priority index ranks work; it is not an attack probability. Weights are expert-set defaults.</li>
+<li><strong>Simplified forecast.</strong> The duration factors (0.55/0.45), readiness effect (R/10 hours) and impact multiplier (1.5) are design assumptions, not fitted parameters. The uncertainty band is a fixed ±u%, not a statistical confidence interval.</li>
+<li><strong>Single-asset scenarios.</strong> Cascading failures across dependent assets and services are not propagated.</li>
+<li><strong>Illustrative benefits.</strong> Action benefit scores are planning units, not measured risk reduction. Actions are independent; synergies and precedence are not modelled.</li>
+<li><strong>Deterministic exercise model.</strong> Simulated recovery = forecast × (1 − 0.025 × number of actions), so MAE/RMSE currently measure that rule, not field reality.</li>
+<li><strong>No live evidence.</strong> KEV/NVD/MITRE/NOAA/EIA sources are listed but not connected; public catalogues cannot confirm site exposure.</li>
+<li><strong>Demonstration-grade security.</strong> Sign-in is a local name record, not authentication; the audit log lives in browser storage, is capped at 200 events and is not tamper-proof.</li>
+<li><strong>Single-user, single-browser.</strong> No shared database or concurrent collaboration; clearing browser data deletes the workspace.</li>
+<li><strong>No restore button.</strong> Backups export correctly and the store validates and merges a backup (<code>restore()</code>), but no page exposes it, so a backup cannot yet be loaded back from the interface. Adding a “Restore backup” file control is a small, recommended fix.</li>
+<li><strong>Optimiser scaling.</strong> Exact enumeration is used up to 20 actions; beyond that a greedy heuristic is not guaranteed optimal.</li>
+</ol>
+</section>
+
+<section class="chapter">
+<h2><span class="num">11</span>Expected impact</h2>
+<p>The impacts below are <strong>expected</strong> outcomes to be tested in the pilot phase, each with a measurable indicator. None is claimed as demonstrated.</p>
+<table>
+<thead><tr><th style="width:24%">Impact area</th><th>Expected effect</th><th style="width:32%">Indicator</th></tr></thead>
+<tbody>
+<tr><td><strong>Decision speed</strong></td><td>Moving from asset evidence to an approved, resourced plan in one session rather than weeks of meetings.</td><td>Time from scenario creation to approved playbook.</td></tr>
+<tr><td><strong>Better allocation</strong></td><td>Higher planning benefit per dollar and per staff-hour than manual selection.</td><td>Optimiser benefit vs. a manually chosen portfolio under the same limits.</td></tr>
+<tr><td><strong>RTO gap visibility</strong></td><td>Services whose realistic recovery exceeds the objective are identified before an incident.</td><td>Number of RTO gaps found and closed per cycle.</td></tr>
+<tr><td><strong>Accountability</strong></td><td>Every approval has a named reviewer and written rationale; audit is exportable.</td><td>Percentage of decisions with rationale (target 100%); audit completeness.</td></tr>
+<tr><td><strong>Learning loop</strong></td><td>Forecast error is measured and falls as the model is calibrated.</td><td>MAE/RMSE trend across exercises and model versions.</td></tr>
+<tr><td><strong>Cross-sector coherence</strong></td><td>Regulators compare sectors on one transparent scale.</td><td>Adoption by sector partners; consistency of ratings across reviewers.</td></tr>
+<tr><td><strong>Safe AI adoption</strong></td><td>A reference pattern for introducing language models into OT governance without control-plane access.</td><td>Zero write/control tool exposure; reviewer sign-off rate.</td></tr>
+</tbody></table>
+<h3>11.1 Alignment</h3>
+<p>The framework is designed to support, not replace, established practice. It supports the <em>Identify</em>, <em>Protect</em> and <em>Recover</em> functions of the NIST Cybersecurity Framework 2.0, risk-informed recovery planning as discussed in NIST SP 800-82 (Guide to OT Security), and IEC 62443 risk assessment, and it uses public intelligence such as CISA KEV, NIST NVD and MITRE ATT&amp;CK for ICS as context. Formal conformance would require a separate assessment.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">A</span>Glossary</h2>
+<table class="tight">
+<tbody>
+<tr><td style="width:24%"><strong>OT</strong></td><td>Operational technology: hardware and software that monitors or controls physical processes (PLCs, RTUs, HMIs, SCADA).</td></tr>
+<tr><td><strong>RTO / RPO</strong></td><td>Recovery-time objective (maximum tolerable outage) / recovery-point objective (maximum tolerable data loss), in hours.</td></tr>
+<tr><td><strong>Priority index</strong></td><td>Weighted 0–100 score of exposure, criticality and restoration difficulty used to rank work.</td></tr>
+<tr><td><strong>Scenario score</strong></td><td>0.6 × asset priority + 0.4 × scenario severity (scaled to 100).</td></tr>
+<tr><td><strong>Disruption index</strong></td><td>100 × exposure factor × severity factor for a scenario.</td></tr>
+<tr><td><strong>Portfolio</strong></td><td>A set of preparedness and recovery actions selected within budget and team-hour limits.</td></tr>
+<tr><td><strong>Playbook</strong></td><td>Checklist of an approved portfolio's actions, used in a simulated exercise.</td></tr>
+<tr><td><strong>MAE / RMSE</strong></td><td>Mean absolute error / root-mean-square error between forecast and simulated recovery.</td></tr>
+<tr><td><strong>KEV, NVD, ATT&amp;CK for ICS</strong></td><td>CISA Known Exploited Vulnerabilities catalogue; NIST National Vulnerability Database; MITRE knowledge base of adversary techniques against industrial control systems.</td></tr>
+<tr><td><strong>Workspace</strong></td><td>The complete set of records saved in the browser; exportable as JSON.</td></tr>
+</tbody></table>
+</section>

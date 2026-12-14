@@ -73,7 +73,16 @@ function now() {
   return new Date().toISOString();
 }
 
+// While a guided simulation is running, audit events are attributed to it, so an
+// automated step is never recorded as a person's own action.
+let actorOverride: string | null = null;
+
+export function setActorOverride(label: string | null) {
+  actorOverride = label;
+}
+
 function actor(data: WorkspaceData) {
+  if (actorOverride) return actorOverride;
   const name = useSession.getState().session?.name;
   if (name) return name;
   return data.mode === "demo" ? "Demo analyst" : "Research analyst";
