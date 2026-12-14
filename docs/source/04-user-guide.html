@@ -1,0 +1,254 @@
+{{toc}}
+
+<section class="chapter">
+<h2><span class="num">1</span>About PREDICT-OT</h2>
+<p>PREDICT-OT is a browser-based research workspace for <strong>cyber-resilience of operational technology</strong>. It helps you to:</p>
+<ul>
+<li>register OT assets and the critical services they support, with recovery objectives;</li>
+<li>rank assets with a transparent priority index;</li>
+<li>forecast how long a disruption would last and whether the service's RTO is missed;</li>
+<li>choose the best set of preparedness actions within a budget and staff-hour limit;</li>
+<li>get a human approval with a written rationale, turn it into a playbook, rehearse it, and measure forecast error;</li>
+<li>export reports, audit trails and full backups.</li>
+</ul>
+<div class="note warn"><b>Safety</b>PREDICT-OT never connects to industrial equipment. It cannot scan, configure, patch, isolate or restore anything. Ticking a playbook task only updates a record. The demonstration data is synthetic, and scores are priority indices, not probabilities.</div>
+<h3>1.1 Who uses it</h3>
+<table class="tight">
+<thead><tr><th style="width:24%">Role (chosen at sign-in)</th><th>Typical tasks</th></tr></thead>
+<tbody>
+<tr><td>Research analyst</td><td>Builds the register, models risk, runs forecasts and optimisation, writes reports.</td></tr>
+<tr><td>Sector planner</td><td>Compares sectors and services, sets budget and team-hour limits.</td></tr>
+<tr><td>Recovery reviewer</td><td>Approves or rejects portfolios with a rationale in Governance &amp; Audit.</td></tr>
+<tr><td>Exercise lead</td><td>Runs the playbook as a tabletop and records the outcome.</td></tr>
+</tbody></table>
+<p class="small muted">Roles are labels recorded with your session and audit entries; the prototype does not restrict pages by role.</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">2</span>Installation and start-up</h2>
+<h3>Option A: open the single-file build (no installation)</h3>
+<p>Double-click <code>PREDICT-OT_V2_Interactive_Platform.html</code> in the project folder. It opens in any modern browser (Chrome, Edge, Firefox, Safari) and runs offline.</p>
+<h3>Option B: run from source</h3>
+<p>Requirements: <strong>Node.js 20 or newer</strong> and npm.</p>
+<pre># 1. install dependencies (once)
+cd predict-ot-main
+npm install
+
+# 2. start the development server, then open the URL it prints (usually http://localhost:5173)
+npm run dev
+
+# 3. run the unit tests (12 tests)
+npm test
+
+# 4. build a static site into dist/ (type-checks first)
+npm run build
+npm run preview      # serve the built site locally</pre>
+<div class="note"><b>Hosting</b>The <code>dist/</code> folder is a static site. Copy it to any static web host or an internal web server. No back-end, database or API key is needed.</div>
+<h3>2.1 Where your data lives</h3>
+<p>Everything is saved automatically in <strong>this browser's local storage</strong> (keys <code>predict-ot.workspace.v1</code> and <code>predict-ot.session.v1</code>). Another browser, another computer or a private window starts empty. Clearing site data deletes the workspace, so use <strong>Backup</strong> regularly (§7).</p>
+</section>
+
+<section class="chapter">
+<h2><span class="num">3</span>Getting started</h2>
+<h3>3.1 Landing page</h3>
+<p>The landing page explains the path (six stations) and the six reference services. Click <strong>Sign in</strong>.</p>
+{{shot:01-landing|Landing page: “The forecast. Then the person. Then the rehearsal.” with the SC-100 board.}}
+<h3>3.2 Sign in</h3>
+<ol class="steps">
+<li>Enter your <strong>name</strong> (required; it is written on every audit event).</li>
+<li>Optionally enter your <strong>organisation</strong>.</li>
+<li>Choose a <strong>role</strong>: Research analyst, Sector planner, Recovery reviewer or Exercise lead.</li>
+<li>Click <strong>Enter the workspace</strong>. You go to the Command Center, or to the page you originally opened.</li>
+</ol>
+{{shot:02-login|Sign-in screen (local session; this is not enterprise authentication).}}
+<h3>3.3 The workspace layout</h3>
+<ul>
+<li><strong>Left sidebar</strong>: 14 modules in six groups: Command, Intelligence, Predict, Recover, Govern, AI.</li>
+<li><strong>Top bar</strong>: <em>Guide</em> (guided tour), your name, <em>Sign out</em>, and status pills: LOCAL WORKSPACE, SYNTHETIC DEMO or BLANK, MODEL vN, OT DISCONNECTED.</li>
+<li><strong>Footer bar</strong>: data mode, model version, Groq status, source feeds, and the <em>Backup</em> button plus <em>Blank workspace</em> / <em>Load demo</em> (whichever applies).</li>
+<li><strong>Toasts</strong> (bottom right) confirm each action or explain why it was refused.</li>
+</ul>
+<h3>3.4 Guided tour</h3>
+<p>Click <strong>Guide</strong> (top bar) or <strong>See how the system works</strong> (Command Center) for a 10-step animated tour: the path, this browser, evidence, dependencies, priority index, forecast, portfolio, human gate, rehearsal and explanation. Use <em>Next</em>/<em>Back</em> or the step list; <em>Close</em> to exit.</p>
+{{shot:20-guided-tour|Guided tour, step 1 of 10: a record moves through six stations.}}
+</section>
+
+<section class="chapter">
+<h2><span class="num">4</span>Quick start: the full workflow in ten steps</h2>
+<p>The demonstration workspace already contains 12 assets, 6 services and 4 scenarios. Follow these steps to produce one complete, auditable record. Each step is described in detail in §5.</p>
+<div class="note"><b>Prefer to watch first?</b>Click <strong>Run simulation</strong>. It performs these ten steps for you on the live pages and pauses for your decision at the human gate (§5.15).</div>
+<table class="tight">
+<thead><tr><th style="width:5%">#</th><th style="width:24%">Go to</th><th>Do this</th><th style="width:26%">You should see</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Command Center</td><td>Review KPIs and the scenario table.</td><td>12 assets, priority 73/100, 9 high-priority</td></tr>
+<tr><td>2</td><td>Exposure &amp; Risk Studio</td><td>Keep the default weights (or change them and <em>Save new model version</em>).</td><td>OT-101 = 84, Critical</td></tr>
+<tr><td>3</td><td>Scenario Laboratory</td><td>Confirm SC-100 is active, or create a scenario.</td><td>Scenario list</td></tr>
+<tr><td>4</td><td>Disruption Forecasting</td><td><em>Run predictive scenario</em>.</td><td>6.4 h, band 5.2–7.6, RTO 4 h</td></tr>
+<tr><td>5</td><td>Recovery Optimization</td><td>Budget 90, hours 35 → <em>Calculate optimal portfolio</em>.</td><td>AC-02/04/05/08, $86k, 34 h, benefit 93</td></tr>
+<tr><td>6</td><td>Recovery Optimization</td><td><em>Submit portfolio for human review</em>.</td><td>Opens Governance</td></tr>
+<tr><td>7</td><td>Governance &amp; Audit</td><td><em>Approve</em> → write a rationale → <em>Record decision</em>.</td><td>Status Approved</td></tr>
+<tr><td>8</td><td>Recovery Playbooks</td><td><em>+ Create playbook from approval</em>; tick all four tasks.</td><td>Status Completed</td></tr>
+<tr><td>9</td><td>Recovery Playbooks</td><td><em>Record synthetic exercise outcome</em>.</td><td>5.8 h vs 4 h → Breach</td></tr>
+<tr><td>10</td><td>Validation / Reports</td><td>Check MAE/RMSE; <em>Generate report</em>; export.</td><td>MAE 0.60 h; report RP-*</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter">
+<h2><span class="num">5</span>Module-by-module guide</h2>
+
+<h3>5.1 Command Center</h3>
+<p>Your overview. Four KPIs (modelled assets, average priority index, high-priority assets ≥65, latest recovery forecast), cross-sector risk bars, operational readiness counts (reviews, approvals, exercises, forecasts, live connectors 0/6), the four-phase lifecycle, the latest scenario evaluations (priority and forecast/RTO), and the research boundaries. Shortcuts: <em>See how the system works</em>, <em>+ New disruption scenario</em>, <em>Explore OT assets</em>, <em>Optimize recovery portfolio</em>.</p>
+{{shot:03-command-center|Command Center before any runs (demonstration workspace).}}
+
+<h3>5.2 Data &amp; Sources</h3>
+<p>Shows the six registered public sources (CISA KEV, NIST NVD, MITRE ATT&amp;CK for ICS, CISA ICS Advisories, NOAA Weather, EIA Open Data) with official links. All are <strong>Not connected</strong>. Use the toolbar to work with asset files:</p>
+<ul>
+<li><strong>Download asset CSV template</strong>: header row only.</li>
+<li><strong>Import asset CSV</strong>: adds rows to the register (see §6 for the format).</li>
+<li><strong>Export asset CSV</strong>: the current register.</li>
+</ul>
+{{shot:04-data-sources|Data &amp; Sources: source registry, connector architecture and evidence access tiers.}}
+
+<h3>5.3 Asset &amp; Service Registry</h3>
+<ol class="steps">
+<li><strong>Add a critical service first</strong>: name, sector, criticality (1–5), service weight (demand), service RTO hours → <em>+ Add service</em>.</li>
+<li><strong>Add an asset</strong>: name, sector, critical service, criticality, exposure, restore difficulty (each 1–5), RTO and RPO hours, site → <em>+ Add simulated asset</em>.</li>
+<li>Filter the register by sector; click <strong>Inspect</strong> to see an asset's detail; remove an asset with the red button (you will be asked to confirm).</li>
+</ol>
+{{shot:05-asset-registry|Asset &amp; Service Registry: register, add-service and add-asset forms, dependency summary.}}
+
+<h3>5.4 Exposure &amp; Risk Studio</h3>
+<p>Set the <strong>exposure weight</strong>, <strong>impact/criticality weight</strong>, <strong>restoration difficulty weight</strong> and <strong>scenario uncertainty band (%)</strong>, then <em>Save new model version</em>. Weights are normalised to add up to 1. Saving does not change forecasts already stored; they keep their version. The table lists every asset's priority and tier, and the method panel shows the formula.</p>
+{{shot:06-risk-studio|Exposure &amp; Risk Studio: model configuration and risk profile by asset.}}
+
+<h3>5.5 Dependency Explorer</h3>
+<p>A graph of which assets support which services, and a table of services with their continuity objectives (RTO). Use it to check that every asset is linked to the right service before forecasting.</p>
+{{shot:07-dependency-explorer|Dependency Explorer: asset-to-service graph and continuity objectives.}}
+
+<h3>5.6 Scenario Laboratory</h3>
+<p>Create a disruption case: <strong>title</strong>, <strong>asset</strong>, <strong>impact severity</strong> (1–5), <strong>likelihood assumption</strong> (1–5), <strong>unmitigated hours</strong>, <strong>recovery readiness</strong> (1–10), <strong>owner</strong> → <em>+ Create scenario</em>. The new scenario becomes the active one. Select another scenario in the portfolio list to make it active.</p>
+{{shot:08-scenario-laboratory|Scenario Laboratory: scenario portfolio and creation form.}}
+
+<h3>5.7 Disruption Forecasting</h3>
+<p>Choose the <strong>active scenario</strong> and click <strong>Run predictive scenario</strong>. You see the risk priority score, the recovery estimate, the scenario interval and the continuity objective. A warning appears when the forecast exceeds the RTO. The sensitivity chart and the explanation panel help you interpret it; every run is listed under <em>Saved forecast runs</em> with its model version.</p>
+{{shot:09-forecast|Disruption Forecasting after running SC-100: 6.4 h against a 4 h objective.}}
+
+<h3>5.8 Recovery Optimization</h3>
+<p>Enter the <strong>available budget ($ thousands)</strong> and <strong>available team-hours</strong>, then <em>Calculate optimal portfolio</em>. The result shows the benefit index, total cost, staff hours, solver and selected actions. Click <em>Submit portfolio for human review</em> to send it to Governance. If nothing fits, you are told so; raise a limit and try again.</p>
+{{shot:10-optimization|Recovery Optimization: constraints, candidate actions and the computed portfolio.}}
+</section>
+
+<section class="chapter cont">
+<h3>5.9 Governance &amp; Audit</h3>
+<ol class="steps">
+<li>Find the submission in the <strong>Human review queue</strong> (status <em>Under Review</em>).</li>
+<li>Click <strong>Approve</strong> or <strong>Reject</strong>.</li>
+<li>Write the <strong>rationale</strong>. It is mandatory and becomes part of the record.</li>
+<li>Click <strong>Record decision</strong>.</li>
+</ol>
+{{shot:11-governance-decision|Writing an approval rationale.}}
+<p>The <strong>Event history</strong> shows every action with time, type, details and actor. Use <em>Export audit CSV</em> and <em>Export workspace backup</em> here.</p>
+{{shot:12-governance-approved|Decision recorded; the audit trail shows the full sequence.}}
+
+<h3>5.10 Recovery Playbooks</h3>
+<p>Click <strong>+ Create playbook from approval</strong>. Each approved action becomes a task. Tick the tasks as your tabletop exercise covers them; when all are ticked the playbook is <em>Completed</em> and <strong>Record synthetic exercise outcome</strong> becomes available.</p>
+{{shot:13-playbook-open|New playbook with four tasks.}}
+{{shot:14-playbook-complete|All tasks ticked: ready to record the exercise.}}
+
+<h3>5.11 Exercise &amp; Outcomes</h3>
+<p>Lists each exercise with predicted hours, simulated outcome, service RTO and result (Within RTO / Breach), plus totals and average recovery. In the prototype the simulated outcome is calculated (forecast reduced by 2.5% per action), not measured.</p>
+{{shot:15-exercises|Exercise log: predicted 6.4 h, simulated 5.8 h, RTO 4 h → Breach.}}
+
+<h3>5.12 Validation Laboratory</h3>
+<p>Shows forecast runs, synthetic evaluations, <strong>MAE</strong> and <strong>RMSE</strong>, a predicted-versus-simulated chart, the evaluation readiness checklist and validity threats. Metrics read N/A until the first exercise is recorded.</p>
+{{shot:16-validation|Validation Laboratory after one exercise.}}
+
+<h3>5.13 Reports &amp; Evidence</h3>
+<p>Pick a template (Risk and resilience brief, Recovery planning summary, Scenario evaluation, Model verification note, Public-data integration status) → <em>Generate report</em>. The latest report is shown and archived. Export it as text, export a JSON backup, or <em>Print current view</em> (use “Save as PDF” in the print dialog).</p>
+{{shot:17-reports|Reports &amp; Evidence: generated report and archive.}}
+
+<h3>5.14 Advisory Copilot</h3>
+<p>Type a question or click a quick prompt: <em>Summarize the current cyber-OT risk posture</em>, <em>Explain the latest forecast and RTO gap</em>, <em>Explain the latest recovery portfolio</em>, <em>What evidence gaps limit real-world adoption?</em> → <em>Explain using workspace data</em>. Answers are generated <strong>offline</strong> from your stored records; nothing is sent to Groq or any other provider. Do not paste an API key into this page.</p>
+{{shot:18-copilot|Advisory Copilot: offline explanation of the forecast and RTO gap.}}
+
+<h3>5.15 Run simulation: watch the whole system work</h3>
+<p><strong>Run simulation</strong> (top bar, or the first button on the Command Center) plays the complete workflow for one scenario, step by step, on your workspace. It uses the same functions as the buttons you would press, so every page updates as you watch. A console on the right shows each station, live values (priority, forecast, RTO, portfolio, tasks, rehearsed hours, MAE) and the result of every step.</p>
+<ol class="steps">
+<li><strong>Set up.</strong> Choose the scenario, budget ($k), team-hours and speed (0.5×, 1×, 2×, 4×). Leave <em>Stop at the human gate for my decision</em> ticked (recommended).</li>
+<li><strong>Start.</strong> Your workspace is snapshotted first. The simulation then moves through Assess, Model, Scenario, Predict, Optimise and Submit, opening each page as it works.</li>
+<li><strong>Decide.</strong> At the human gate it stops on Governance &amp; Audit and waits. Approve or reject with a rationale; your name is recorded on the decision. If you unticked the gate option, the simulation approves on its own and the audit trail labels that as a simulation approval, never as yours.</li>
+<li><strong>Watch it finish.</strong> It creates the playbook, ticks each task, records the rehearsal, computes MAE/RMSE, generates a Scenario evaluation report and writes an offline explanation.</li>
+<li><strong>Keep or discard.</strong> At the end choose <em>Keep results</em>, <em>Discard &amp; restore workspace</em> (returns exactly to the snapshot) or <em>Run again</em>.</li>
+</ol>
+<p>Controls during a run: <em>Pause</em>, <em>Resume</em>, <em>Next step</em> (advance one station while paused), speed, <em>Stop</em>, and <em>—</em> to minimise the console to a small status pill. All automated steps appear in the event history as <code>Simulation · your name</code>.</p>
+<div class="note"><b>If a step cannot run</b>The console stops at that station and explains why (for example, an asset without a linked service, or limits so tight that no action fits). Fix the cause and choose <em>Run again</em>.</div>
+{{shot:21-simulation-setup|Run simulation: setup dialog.}}
+{{shot:22-simulation-forecast|Simulation at station 04: the forecast page fills in while the console tracks live values.}}
+{{shot:23-simulation-human-gate|The simulation waits at the human gate for your decision.}}
+{{shot:24-simulation-playbook|Playbook tasks being ticked by the simulation.}}
+{{shot:25-simulation-finished|Finished run with outcome, and the Keep / Discard / Run again choices.}}
+
+<h3>5.16 Command Center after the workflow</h3>
+{{shot:19-command-after-workflow|Command Center after a complete pass: forecast, approval and exercise counts updated.}}
+</section>
+
+<section class="chapter">
+<h2><span class="num">6</span>Importing assets from CSV</h2>
+<p>Download the template from <em>Data &amp; Sources</em>. The first row must contain these columns (any order); <code>cve</code> is optional:</p>
+<pre>id,name,sector,service,criticality,exposure,condition,site,rto,rpo,cve
+OT-701,Reservoir level RTU,Water &amp; Wastewater,Drinking water supply,4,3,3,East Basin,4,1,
+OT-702,Feeder automation controller,Energy,Electric distribution,5,4,4,South Grid,3,1,CVE-2024-0001</pre>
+<table class="tight">
+<thead><tr><th style="width:18%">Column</th><th>Meaning</th><th style="width:30%">Rule</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>Unique asset ID</td><td>Required; rows with an existing ID are skipped</td></tr>
+<tr><td><code>name</code>, <code>site</code></td><td>Asset name, site label</td><td>Name required</td></tr>
+<tr><td><code>sector</code></td><td>Energy, Water &amp; Wastewater, Transportation, Manufacturing, Communications, Healthcare</td><td>Text</td></tr>
+<tr><td><code>service</code></td><td>Critical service supported</td><td>Required; created automatically if new (demand 100, RTO from the asset)</td></tr>
+<tr><td><code>criticality</code>, <code>exposure</code>, <code>condition</code></td><td>Scores; <code>condition</code> = restore difficulty</td><td>Numbers 1–5</td></tr>
+<tr><td><code>rto</code>, <code>rpo</code></td><td>Recovery time / point objectives (hours)</td><td>Numbers ≥ 0</td></tr>
+</tbody></table>
+<div class="note warn"><b>All or nothing</b>If any row is invalid, the whole file is rejected and the toast shows the reason (“Required columns: …” or “Invalid asset row”). Quoted fields with commas are supported; the file may be saved with or without a byte-order mark.</div>
+</section>
+
+<section class="chapter cont">
+<h2><span class="num">7</span>Backups, restore and reset</h2>
+<table class="tight">
+<thead><tr><th style="width:26%">Task</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Back up everything</td><td><em>Backup</em> (footer) or <em>Export workspace backup</em> (Governance) → <code>predict-ot-workspace-backup.json</code></td></tr>
+<tr><td>Restore a backup</td><td><strong>Not yet available in the interface.</strong> The workspace store has a validated <code>restore()</code> function (the file must contain <code>mode</code> and <code>assets</code>; missing parts are filled from defaults), but this build has no button that calls it. Until one is added, keep backups as an archive and evidence record.</td></tr>
+<tr><td>Start empty</td><td><em>Blank workspace</em> (footer, shown while the demo is loaded). A confirmation dialog warns that the current workspace will be replaced; back up first.</td></tr>
+<tr><td>Reload the demonstration</td><td><em>Load demo</em> (footer, shown while a blank workspace is loaded). It replaces the current workspace with the synthetic data, after confirmation.</td></tr>
+<tr><td>Export the audit trail</td><td>Governance → <em>Export audit CSV</em> → <code>predict-ot-audit.csv</code></td></tr>
+<tr><td>Sign out</td><td><em>Sign out</em> (top bar). The workspace stays in the browser.</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter cont">
+<h2><span class="num">8</span>Troubleshooting</h2>
+<table class="tight">
+<thead><tr><th style="width:36%">Message or symptom</th><th>Cause and fix</th></tr></thead>
+<tbody>
+<tr><td>“Select a scenario first”</td><td>No active scenario. Create or select one in the Scenario Laboratory.</td></tr>
+<tr><td>“The scenario asset needs a linked critical service”</td><td>The asset's service does not exist. Add the service, or re-create the asset with an existing service.</td></tr>
+<tr><td>“Run optimization first” / “Portfolio already submitted”</td><td>Calculate a new portfolio before submitting; each portfolio can be submitted once.</td></tr>
+<tr><td>“A rationale is required”</td><td>Write a reason before recording the decision.</td></tr>
+<tr><td>“Approve a portfolio before making a playbook”</td><td>Approve a review in Governance first.</td></tr>
+<tr><td>“Complete all simulated playbook tasks first”</td><td>Tick every task in the playbook.</td></tr>
+<tr><td>“No candidate action fits the current budget and team-hour limits”</td><td>Raise the budget or hours.</td></tr>
+<tr><td>“Provide at least one positive weight”</td><td>At least one model weight must be above zero.</td></tr>
+<tr><td>“This browser blocked local storage…”</td><td>Private mode or a strict policy. Work continues in memory for this tab; export a backup before closing it.</td></tr>
+<tr><td>Workspace is empty after switching browser</td><td>Data is per browser. Go back to the original browser; restoring a JSON backup has no interface control yet (§7).</td></tr>
+<tr><td><code>npm run dev</code> fails</td><td>Check <code>node -v</code> is 20 or newer; delete <code>node_modules</code> and run <code>npm install</code> again.</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter cont">
+<h2><span class="num">9</span>Frequently asked questions</h2>
+<p><strong>Is the priority index a probability of attack?</strong> No. It is a weighted ranking of exposure, criticality and restoration difficulty.</p>
+<p><strong>Can I use real asset data?</strong> Only non-sensitive data, under your organisation's rules. A real inventory with vulnerability references is sensitive; keep exports and backups protected.</p>
+<p><strong>Does the copilot use AI from the internet?</strong> No. It composes answers locally from your records. A future version could use Groq through an approved server gateway.</p>
+<p><strong>Why does every demo scenario breach its RTO?</strong> The demonstration was designed to show gaps. See the Methodology White Paper §4.4 for which levers can close them.</p>
+<p><strong>Can several people work on the same workspace?</strong> No. Each browser has its own workspace, and backups cannot yet be restored from the interface, so a shared review needs one person working in one browser, or exports (report, CSV) circulated to the others.</p>
+</section>

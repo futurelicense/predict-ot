@@ -1,0 +1,191 @@
+{{toc}}
+
+<section class="chapter">
+<h2><span class="num">0</span>How to read this document</h2>
+<p>Earlier material showed data-flow pictures with no explanation. In this document every diagram has its own page and is followed by a <strong>reading guide</strong>: a numbered walk-through of each box and arrow, naming the module where the step happens, the function in the code that performs it, the record it creates and the rule that applies.</p>
+<div class="two">
+<div>
+<h3>Diagram set</h3>
+<table class="tight">
+<thead><tr><th>#</th><th>Diagram</th><th>Question it answers</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td>System architecture</td><td>What are the parts, and where is the trust boundary?</td></tr>
+<tr><td>D2</td><td>End-to-end process flow</td><td>In what order are the functions used, and how do they connect?</td></tr>
+<tr><td>D3</td><td>Level-1 data flow diagram</td><td>Which data moves between people, processes and stores?</td></tr>
+<tr><td>D4</td><td>Governance state machine</td><td>Which states can a portfolio be in, and what unlocks each step?</td></tr>
+<tr><td>D5</td><td>Forecast computation pipeline</td><td>How exactly is a recovery forecast calculated?</td></tr>
+<tr><td>D6</td><td>Module map</td><td>Which screen holds which function?</td></tr>
+<tr><td>T1</td><td>Functionality linkage matrix</td><td>Which module creates or reads which record?</td></tr>
+<tr><td>T2</td><td>Record lineage</td><td>How does one ID trace back to its inputs?</td></tr>
+</tbody></table>
+</div>
+<div>
+<h3>Notation</h3>
+<table class="tight">
+<tbody>
+<tr><td style="width:34%"><strong>Solid dark arrow</strong></td><td>Data or control passes in the direction shown.</td></tr>
+<tr><td><strong>Green arrow</strong></td><td>Approval path.</td></tr>
+<tr><td><strong>Red arrow</strong></td><td>Rejection or failure path.</td></tr>
+<tr><td><strong>Dashed teal arrow</strong></td><td>Feedback / learning loop.</td></tr>
+<tr><td><strong>Dashed grey arrow</strong></td><td>Reference link or audit write (no business data returned).</td></tr>
+<tr><td><strong>Dashed red box</strong></td><td>Outside the trust boundary, not connected in this build.</td></tr>
+<tr><td><strong>XX-*</strong></td><td>Record ID prefix: OT asset, SC scenario, FC forecast, OP optimisation, RV review, PB playbook, EX exercise, RP report, EV audit event.</td></tr>
+</tbody></table>
+<div class="note"><b>Source of truth</b>All diagrams are drawn from the code in <code>src/</code> (stores, domain engines and pages). Function names are given so a developer can find each step.</div>
+</div>
+</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">D1</span>System architecture</h2>
+{{fig:architecture|D1. System architecture: four in-browser layers and the external zone (not connected).}}
+</section>
+<section class="chapter">
+<h3>Reading guide: D1</h3>
+<ol class="steps">
+<li><strong>Presentation layer.</strong> The public surface (landing page, sign-in) and the 14-module workspace, grouped COMMAND, INTELLIGENCE, PREDICT, RECOVER, GOVERN, AI. Routing is hash-based (<code>surfaceFromHash</code> in <code>nav.ts</code>): <code>#/</code> landing, <code>#/login</code>, <code>#/&lt;module&gt;</code>. A workspace URL opened without a session is remembered and opened after sign-in.</li>
+<li><strong>State layer.</strong> Three Zustand stores. <em>Session</em> keeps name, organisation, role and sign-in time (<code>predict-ot.session.v1</code>). <em>UI</em> keeps the active page, toasts, the tour and filters. <em>Workspace</em> holds all research records and exposes every action (add asset, run forecast, optimise, decide, and so on). Each action calls <code>withLog()</code>, which appends an audit event.</li>
+<li><strong>Domain engines.</strong> Pure functions with no side effects, so each is unit-testable: <code>risk.ts</code> (priority index, tiers, weight normalisation), <code>forecast.ts</code> (recovery forecast, simulated recovery, MAE/RMSE), <code>optimize.ts</code> (exact or greedy portfolio), <code>copilot.ts</code> (offline explanations), <code>report.ts</code> (report text), <code>csv.ts</code>/<code>workspace.ts</code> (parsing, validation, backup merge, linking assets to services).</li>
+<li><strong>Persistence &amp; exchange.</strong> The workspace is serialised to <code>localStorage</code> under a versioned key. If storage is blocked, an in-memory copy is used and the user is warned. Asset CSV imports are validated before merge; JSON restore is validated by <code>restore()</code> but has no interface control in this build. Exports: asset CSV, audit CSV, JSON backup, report text, print view.</li>
+<li><strong>Trust boundary.</strong> Six public sources are registered with official links but marked <em>Not connected</em>. A future validated connector would add snapshots, rate limits and schema checks. A future Groq model would sit behind an authenticated server gateway with read-only tools. Live OT systems are never contacted.</li>
+</ol>
+<div class="note warn"><b>Why the boundary matters</b>Keeping all computation inside the browser means no OT data leaves the analyst's device and no code path can affect a control system. Integration is a deliberate later phase (see the Core Framework, §5.2).</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">D2</span>End-to-end process flow</h2>
+{{fig:processFlow|D2. End-to-end process flow linking all functionalities, with rejection loop, feedback loop and audit trail.}}
+</section>
+<section class="chapter">
+<h3>Reading guide: D2</h3>
+<table class="tight">
+<thead><tr><th style="width:9%">Step</th><th style="width:15%">Module</th><th style="width:16%">Store action</th><th>What happens and the rules that apply</th><th style="width:13%">Creates</th></tr></thead>
+<tbody>
+<tr><td><strong>01 Assess</strong></td><td>Asset &amp; Service Registry; Data &amp; Sources</td><td><code>addService</code>, <code>addAsset</code>, <code>importAssetFile</code></td><td>Scores are clamped to 1–5, RTO to 1–168 h. Name and site are required. An asset naming an unknown service creates that service (<code>attachAsset</code>). In a CSV import, duplicate IDs are skipped and one invalid row rejects the file.</td><td>Asset OT-*, Service</td></tr>
+<tr><td><strong>02 Model</strong></td><td>Exposure &amp; Risk Studio</td><td><code>saveModel</code></td><td>Weights are normalised to sum 1; at least one must be positive. Uncertainty is clamped to 5–60%. The version number increments; forecasts already saved keep their old version.</td><td>RiskModel vN</td></tr>
+<tr><td><strong>03 Scenario</strong></td><td>Scenario Laboratory</td><td><code>addScenario</code>, <code>setActiveScenario</code></td><td>The target asset must exist. Severity and likelihood 1–5, unmitigated hours 1–168, readiness 1–10. A new scenario becomes the active one.</td><td>Scenario SC-*</td></tr>
+<tr><td><strong>04 Predict</strong></td><td>Disruption Forecasting</td><td><code>runForecast</code> → <code>forecastFor</code></td><td>Needs an active scenario whose asset is linked to a service. Computes score, disruption index, hours, band, impact and breach (hours &gt; service RTO), and stamps model version and data mode.</td><td>ForecastRun FC-*</td></tr>
+<tr><td><strong>05 Optimise</strong></td><td>Recovery Optimization</td><td><code>optimize</code> → <code>selectPortfolio</code></td><td>Budget and hours are clamped to 0–1000. Unsafe actions are excluded. Exact enumeration of all subsets; ties are broken by lower cost. Status is <em>Proposed</em>.</td><td>OptimRun OP-*</td></tr>
+<tr><td><strong>06 Approve</strong></td><td>Governance &amp; Audit</td><td><code>submitReview</code>, <code>decide</code></td><td>Each portfolio can be submitted once. A decision is possible only while <em>Under Review</em> and needs a written rationale. Rejected → back to step 05 (red loop).</td><td>Review RV-*</td></tr>
+<tr><td><strong>07 Playbook</strong></td><td>Recovery Playbooks</td><td><code>createPlaybook</code>, <code>toggleTask</code></td><td>Uses the first approved review without a playbook. One task per selected action. When all tasks are ticked, the status becomes <em>Completed</em>; unticking returns it to <em>Simulated</em>. No device or network is touched.</td><td>Playbook PB-*</td></tr>
+<tr><td><strong>08 Rehearse</strong></td><td>Exercise &amp; Outcomes</td><td><code>recordExercise</code> → <code>simulatedRecovery</code></td><td>Needs a non-empty playbook with every task done and the scenario still present. Simulated recovery = forecast × (1 − 0.025 × actions), floor 0.5 h; within RTO if ≤ service RTO.</td><td>Exercise EX-*</td></tr>
+<tr><td><strong>09 Validate &amp; report</strong></td><td>Validation Lab; Reports; Copilot</td><td><code>exerciseError</code>, <code>generateReport</code>, <code>ask</code></td><td>MAE and RMSE over all exercises. A report is built from the latest forecast, portfolio and exercise. The copilot routes the question by keywords (forecast, portfolio, evidence, or posture) and answers from stored records.</td><td>Report RP-*, Comment</td></tr>
+<tr><td><strong>Feedback</strong></td><td>Validation → Risk Studio</td><td><code>saveModel</code></td><td>Analysts use error metrics to revise weights or uncertainty, producing a new model version (dashed teal loop).</td><td>RiskModel vN+1</td></tr>
+<tr><td><strong>Audit</strong></td><td>All</td><td><code>withLog</code></td><td>Every state change appends <code>{id, type, details, when, actor}</code>; the newest 200 are kept; export from Governance.</td><td>AuditEvent EV-*</td></tr>
+</tbody></table>
+<div class="note"><b>Worked trace (demo data)</b>OT-101 → SC-100 → FC-* (6.4 h, band 5.2–7.6, RTO 4 h, breach) → OP-* (AC-02, AC-04, AC-05, AC-08; $86k; 34 h; benefit 93) → RV-* Approved with rationale → PB-* 4/4 tasks → EX-* 5.8 h (breach) → Validation MAE 0.60 h → RP-* report.</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">D3</span>Level-1 data flow diagram</h2>
+{{fig:dataFlow|D3. Level-1 data flow diagram: external entities, processes P1–P8, data stores D1–D2.}}
+</section>
+<section class="chapter">
+<h3>Reading guide: D3</h3>
+<div class="two">
+<div>
+<h4>External entities</h4>
+<ul>
+<li><strong>Research analyst</strong>: enters form data and signs in (role chosen at sign-in).</li>
+<li><strong>Input files</strong>: asset CSV and JSON backup, both validated in P1.</li>
+<li><strong>Public sources</strong>: reference links only; no data flows in this build.</li>
+<li><strong>Recovery reviewer</strong>: exchanges decisions with P5.</li>
+<li><strong>Exercise lead</strong>: ticks tasks and records the rehearsal through P6.</li>
+<li><strong>Outputs</strong>: files and answers that leave the system for people.</li>
+</ul>
+<h4>Data stores</h4>
+<ul>
+<li><strong>D1 Workspace store</strong>: 13 collections, saved as one versioned JSON document in browser storage.</li>
+<li><strong>D2 Session store</strong>: who is signed in; used to stamp audit events.</li>
+</ul>
+</div>
+<div>
+<h4>Processes and their flows</h4>
+<table class="tight">
+<thead><tr><th>Process</th><th>Reads from D1</th><th>Writes to D1</th></tr></thead>
+<tbody>
+<tr><td>P1 Capture &amp; validate</td><td>services, assets (duplicate check)</td><td>assets, services, scenarios</td></tr>
+<tr><td>P2 Score priority</td><td>assets, model</td><td>model (new version); scores themselves are computed on demand</td></tr>
+<tr><td>P3 Forecast recovery</td><td>scenario, asset, service, model</td><td>forecastRuns</td></tr>
+<tr><td>P4 Optimise portfolio</td><td>actions, limits, active scenario</td><td>optimRuns, optimisation limits</td></tr>
+<tr><td>P5 Human review</td><td>optimRuns</td><td>reviews</td></tr>
+<tr><td>P6 Playbook &amp; exercise</td><td>reviews, optimRuns, scenario, model</td><td>playbooks, exercises</td></tr>
+<tr><td>P7 Validate</td><td>exercises, forecastRuns</td><td>— (metrics displayed)</td></tr>
+<tr><td>P8 Report &amp; explain</td><td>all collections</td><td>reports, comments</td></tr>
+</tbody></table>
+<div class="note warn"><b>Rule</b>Every write by P1–P8 (except copilot comments and changing the active scenario) also appends an event to <code>audit[]</code>.</div>
+</div>
+</div>
+</section>
+
+<section class="chapter">
+<h2><span class="num">D4</span>Governance state machine</h2>
+{{fig:governance|D4. Governance state machine: states, transitions and the four gates.}}
+<h3>Reading guide: D4</h3>
+<table class="tight">
+<thead><tr><th style="width:18%">Transition</th><th style="width:20%">Trigger (UI)</th><th>Guard condition (else the message shown)</th><th style="width:18%">Audit event</th></tr></thead>
+<tbody>
+<tr><td>Proposed → Under Review</td><td>“Submit portfolio for human review”</td><td>An optimisation run exists (“Run optimization first”); this portfolio has not been submitted already (“Portfolio already submitted”).</td><td>Review submitted</td></tr>
+<tr><td>Under Review → Approved / Rejected</td><td>“Approve” / “Reject” → “Record decision”</td><td>Rationale is not blank (“A rationale is required”); review still Under Review.</td><td>Human decision</td></tr>
+<tr><td>Approved → Playbook Simulated</td><td>“+ Create playbook from approval”</td><td>An approved review with no playbook (“Approve a portfolio before making a playbook” / “Playbook already exists”); portfolio still present.</td><td>Simulation playbook created</td></tr>
+<tr><td>Simulated ⇄ Completed</td><td>Tick / untick tasks</td><td>Completed exactly when every task is ticked.</td><td>Playbook task updated</td></tr>
+<tr><td>Completed → Exercise recorded</td><td>“Record synthetic exercise outcome”</td><td>Has tasks (“The approved portfolio has no actions to rehearse”); all done (“Complete all simulated playbook tasks first”); scenario and service still linked.</td><td>Exercise simulated</td></tr>
+<tr><td>Rejected → (new) Proposed</td><td>Re-run optimiser with new limits</td><td>None: a new OP-* is created and can be submitted.</td><td>Optimization completed</td></tr>
+</tbody></table>
+</section>
+
+<section class="chapter">
+<h2><span class="num">D5</span>Forecast computation pipeline</h2>
+{{fig:forecastPipeline|D5. Forecast computation pipeline with the SC-100 worked example.}}
+</section>
+<section class="chapter">
+<h3>Reading guide: D5</h3>
+<ol class="steps">
+<li><strong>Priority index</strong> (<code>riskValue</code>): weighted sum of exposure E, criticality K and restore difficulty D, each divided by 5, times 100, clamped 0–100 and rounded. OT-101: 100 × (0.30×0.8 + 0.45×1.0 + 0.25×0.6) = <strong>84 → Critical</strong>.</li>
+<li><strong>Scenario score</strong> (<code>scenarioRisk</code>): 60% asset priority + 40% scenario severity on a 0–100 scale: 0.6×84 + 0.4×80 = <strong>82</strong>.</li>
+<li><strong>Exposure and severity factors</strong>: x = (E + L)/10 = 0.7, s = S/5 = 0.8; disruption index = 100·x·s = <strong>56</strong>.</li>
+<li><strong>Base duration</strong>: harder-to-restore assets stretch the unmitigated duration: B = T × (0.55 + 0.45·D/3) = 7 × 1.00 = <strong>7.0 h</strong> (D=1 gives 0.70×T; D=5 gives 1.30×T).</li>
+<li><strong>Recovery hours</strong>: readiness shortens recovery by R/10 hours: H = 7.0 − 0.6 = <strong>6.4 h</strong> (minimum 1 h).</li>
+<li><strong>Band and impact</strong>: band = H × (1 ± u) = <strong>5.2–7.6 h</strong> at u = 18%. Impact = demand × min(1, 1.5·x·s) × B = 900 × 0.84 × 7 = <strong>5,292</strong> relative service-demand-hours.</li>
+<li><strong>Verdict</strong>: breach if H &gt; service RTO; 6.4 &gt; 4 → <strong>RTO breach</strong>. The run stores model version, data mode, asset and service.</li>
+</ol>
+</section>
+
+<section class="chapter">
+<h2><span class="num">D6</span>Module map</h2>
+{{fig:moduleMap|D6. Module map: the 14 modules by framework section, with shared interface elements.}}
+</section>
+
+<section class="chapter">
+<h2><span class="num">T1</span>Functionality linkage matrix</h2>
+<p>C = creates/updates, R = reads, · = not used. This shows how the modules are linked through shared records.</p>
+<table class="tight" style="text-align:center">
+<thead><tr><th style="text-align:left">Module</th><th>Asset</th><th>Service</th><th>Model</th><th>Scenario</th><th>Forecast</th><th>Portfolio</th><th>Review</th><th>Playbook</th><th>Exercise</th><th>Report</th><th>Audit</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">Command Center</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>·</td><td>R</td><td>·</td><td>·</td></tr>
+<tr><td style="text-align:left">Data &amp; Sources</td><td>C</td><td>C</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Asset &amp; Service Registry</td><td>C</td><td>C</td><td>R</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Exposure &amp; Risk Studio</td><td>R</td><td>·</td><td>C</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Dependency Explorer</td><td>R</td><td>R</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td style="text-align:left">Scenario Laboratory</td><td>R</td><td>·</td><td>R</td><td>C</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Disruption Forecasting</td><td>R</td><td>R</td><td>R</td><td>R</td><td>C</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Recovery Optimization</td><td>·</td><td>·</td><td>·</td><td>R</td><td>·</td><td>C</td><td>C</td><td>·</td><td>·</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Recovery Playbooks</td><td>R</td><td>R</td><td>R</td><td>R</td><td>·</td><td>R</td><td>R</td><td>C</td><td>C</td><td>·</td><td>C</td></tr>
+<tr><td style="text-align:left">Exercise &amp; Outcomes</td><td>·</td><td>·</td><td>·</td><td>R</td><td>·</td><td>·</td><td>·</td><td>R</td><td>R</td><td>·</td><td>·</td></tr>
+<tr><td style="text-align:left">Validation Laboratory</td><td>·</td><td>·</td><td>·</td><td>·</td><td>R</td><td>·</td><td>·</td><td>·</td><td>R</td><td>·</td><td>·</td></tr>
+<tr><td style="text-align:left">Governance &amp; Audit</td><td>·</td><td>·</td><td>R</td><td>R</td><td>·</td><td>R</td><td>C</td><td>·</td><td>·</td><td>·</td><td>R</td></tr>
+<tr><td style="text-align:left">Reports &amp; Evidence</td><td>R</td><td>R</td><td>·</td><td>R</td><td>R</td><td>R</td><td>·</td><td>·</td><td>R</td><td>C</td><td>C</td></tr>
+<tr><td style="text-align:left">Advisory Copilot</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>R</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+</tbody></table>
+<h2 style="margin-top:18px"><span class="num">T2</span>Record lineage</h2>
+<table class="tight">
+<thead><tr><th style="width:14%">Record</th><th>Key links to</th><th style="width:44%">Lets you answer</th></tr></thead>
+<tbody>
+<tr><td>Exercise EX-*</td><td>playbook → review → portfolio; scenario → asset → service</td><td>“Which approved plan was rehearsed, and against which RTO?”</td></tr>
+<tr><td>Playbook PB-*</td><td>review (RV-*), scenario (SC-*), tasks = action IDs</td><td>“Which decision authorised this checklist?”</td></tr>
+<tr><td>Review RV-*</td><td>portfolio (OP-*), scenario; reason; timestamps</td><td>“Who approved what, when, and why?” (with audit actor)</td></tr>
+<tr><td>Portfolio OP-*</td><td>active scenario; selected action IDs; limits; solver</td><td>“Under which constraints was this chosen?”</td></tr>
+<tr><td>Forecast FC-*</td><td>scenario, asset, service, model version, data mode</td><td>“Which model and assumptions produced this number?”</td></tr>
+<tr><td>Report RP-*</td><td>snapshot of latest FC, OP, EX at generation time</td><td>“What did we know when the report was issued?”</td></tr>
+</tbody></table>
+</section>

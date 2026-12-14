@@ -1,0 +1,164 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PREDICT-OT | Screenshot Atlas</title><style>@page { size: A4; margin: 20mm 17mm 20mm 17mm; }
+@page :first { margin: 0; }
+:root { --navy:#0c1929; --ink:#193046; --muted:#5d7084; --line:#d6e0e7; --soft:#f2f6f8; --teal:#007e81; --orange:#bc7b2e; --red:#b95159; --violet:#6f65aa; --green:#20835f; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Noto Sans','Liberation Sans','DejaVu Sans',Arial,sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.55; }
+body.landscape-doc { }
+.landscape { page: landscape; }
+
+/* cover */
+.cover { display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; background: var(--navy); color: #e7f4f6; padding: 26mm 22mm 22mm; height: 296mm; overflow: hidden; }
+.landscape-doc .cover { height: 209mm; padding: 18mm 22mm; }
+.cover .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .5px; font-size: 13pt; color: #fff; }
+.cover .brand i { display:inline-grid; place-items:center; width: 34px; height: 34px; border: 1.5px solid #3ad0c8; border-radius: 9px; color: #5de2d9; font-style: normal; font-size: 18px; }
+.cover .brand small { display:block; font-size: 7.5pt; color: #93abbc; letter-spacing: 2px; font-weight: 600; }
+.cover .kicker { color: #3dccc7; letter-spacing: 3px; font-size: 9pt; font-weight: 800; text-transform: uppercase; }
+.cover h1 { font-size: 34pt; line-height: 1.12; margin: 10px 0 14px; color: #fff; }
+.cover .lead { font-size: 12.5pt; color: #b7cad6; max-width: 150mm; }
+.cover table { color: #b7cad6; font-size: 9.5pt; border-collapse: collapse; }
+.cover td { padding: 3px 18px 3px 0; border: 0; background: none; }
+.cover td:first-child { color: #6f93a8; text-transform: uppercase; letter-spacing: 1.4px; font-size: 7.8pt; font-weight: 700; }
+.cover .band { border-top: 1px solid #27445a; padding-top: 12px; font-size: 8.6pt; color: #7f9cb0; }
+
+/* headings */
+h1, h2, h3, h4 { color: var(--navy); line-height: 1.25; page-break-after: avoid; break-after: avoid; }
+h2 { font-size: 17pt; margin: 0 0 8px; padding-top: 4px; border-bottom: 2px solid var(--teal); padding-bottom: 6px; }
+h2 .num { color: var(--teal); margin-right: 8px; }
+section.chapter { page-break-before: always; }
+section.chapter.cont { page-break-before: auto; margin-top: 18px; }
+h3 { font-size: 12.5pt; margin: 18px 0 6px; }
+h4 { font-size: 10.6pt; margin: 14px 0 4px; color: var(--teal); }
+p { margin: 0 0 8px; }
+ul, ol { margin: 0 0 9px; padding-left: 20px; }
+li { margin-bottom: 3px; }
+code, .mono { font-family: 'DejaVu Sans Mono','Noto Sans Mono',monospace; font-size: 8.8pt; background: #eef3f6; padding: 1px 4px; border-radius: 3px; }
+pre { font-family: 'DejaVu Sans Mono','Noto Sans Mono',monospace; font-size: 8.4pt; background: #0f2233; color: #d9ecef; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; page-break-inside: avoid; line-height: 1.45; }
+a { color: var(--teal); text-decoration: none; }
+strong { color: var(--navy); }
+
+/* table of contents */
+.toc { page-break-after: always; }
+.toc ol { list-style: none; padding: 0; counter-reset: none; }
+.toc li { display: flex; border-bottom: 1px dotted #b9c8d3; padding: 5px 0; font-size: 10.6pt; }
+.toc li span:first-child { color: var(--teal); font-weight: 700; width: 34px; }
+.toc li.sub { padding-left: 34px; font-size: 9.6pt; color: var(--muted); border-bottom-style: none; padding-top: 1px; padding-bottom: 1px; }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 8.9pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+th { background: var(--navy); color: #fff; text-align: left; font-weight: 700; padding: 5px 7px; font-size: 8.4pt; letter-spacing: .2px; }
+td { padding: 5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:nth-child(even) td { background: #f7fafb; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.tight td { padding: 3px 6px; }
+
+/* callouts */
+.note { border-left: 4px solid var(--teal); background: #eef7f7; padding: 8px 12px; margin: 8px 0 12px; border-radius: 0 6px 6px 0; page-break-inside: avoid; }
+.note.warn { border-color: var(--orange); background: #fdf6ec; }
+.note.red { border-color: var(--red); background: #fbf0f1; }
+.note b:first-child { display: block; font-size: 8pt; letter-spacing: 1.5px; text-transform: uppercase; color: var(--teal); margin-bottom: 2px; }
+.note.warn b:first-child { color: var(--orange); }
+.note.red b:first-child { color: var(--red); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 14px; page-break-inside: avoid; }
+.kpis div { border: 1px solid var(--line); border-top: 3px solid var(--teal); border-radius: 6px; padding: 8px 10px; }
+.kpis b { display: block; font-size: 16pt; color: var(--navy); }
+.kpis span { font-size: 8pt; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.formula { font-family: 'DejaVu Serif','Noto Serif',Georgia,serif; font-size: 11pt; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; margin: 6px 0 10px; page-break-inside: avoid; }
+.formula small { display: block; font-family: 'Noto Sans',sans-serif; font-size: 8.4pt; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.steps { counter-reset: step; list-style: none; padding: 0; }
+.steps > li { counter-increment: step; position: relative; padding: 6px 0 8px 36px; border-bottom: 1px solid var(--line); page-break-inside: avoid; }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 9pt; display: grid; place-items: center; }
+
+/* figures */
+figure { margin: 10px 0 16px; page-break-inside: avoid; break-inside: avoid; }
+figure svg.diagram, figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; }
+figure img.shot { box-shadow: 0 1px 3px rgba(12,25,41,.15); }
+figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 5px; }
+figcaption b { color: var(--ink); }
+.fullfig { page-break-before: always; }
+.landscape figure svg.diagram { max-height: 150mm; }
+.pagebreak { page-break-before: always; }
+.avoid { page-break-inside: avoid; }
+.small { font-size: 8.8pt; }
+.muted { color: var(--muted); }
+.tag { display: inline-block; font-size: 7.6pt; font-weight: 800; letter-spacing: 1px; padding: 1px 7px; border-radius: 9px; background: #e3f1f1; color: var(--teal); }
+.tag.o { background: #f8ecd9; color: var(--orange); }
+.tag.r { background: #f6e3e5; color: var(--red); }
+figure img.shot { width: auto; max-width: 100%; max-height: 200mm; margin: 0 auto; }
+.atlas figure img.shot { max-height: 222mm; }
+.cover tr td, .cover tr:nth-child(even) td { background: none !important; border: 0 !important; }
+.landscape-doc figure svg.diagram { height: 156mm; width: 100%; border: none; }
+.landscape-doc figure { margin-top: 4px; }
+</style></head>
+<body class="">
+<div class="cover">
+  <div class="brand"><i>⌁</i><span>PREDICT-OT<small>RESILIENCE INTELLIGENCE</small></span></div>
+  <div>
+    <div class="kicker">Screenshots</div>
+    <h1>Screenshot Atlas</h1>
+    <p class="lead">Captured from the running application (synthetic demonstration workspace) during one complete pass through the workflow: assess, model, predict, optimise, approve, rehearse, validate and report.</p>
+  </div>
+  <div>
+    <table>
+      <tr><td>Platform</td><td>PREDICT-OT: Cyber-Resilience Intelligence for Operational Technology</td></tr>
+      <tr><td>Document</td><td>Screenshot Atlas</td></tr>
+      <tr><td>Version</td><td>1.0 · 8 December 2026</td></tr>
+      <tr><td>Build</td><td>predict-ot (React 19 · TypeScript · Vite 6 · Zustand 5)</td></tr>
+      <tr><td>Status</td><td>Draft for review · research prototype</td></tr>
+    </table>
+    <p class="band">Synthetic demonstration data. PREDICT-OT has no live connection to industrial control systems; scores are prioritisation indices, not verified probabilities. All real-world interventions require authorised OT operators.</p>
+  </div>
+</div>
+<div class="toc"><h2>Contents</h2><ol><li><span>0</span><span>Index of screenshots</span></li><li><span>1</span><span>Landing page</span></li><li><span>2</span><span>Sign-in</span></li><li><span>3</span><span>Command Center (before runs)</span></li><li><span>4</span><span>Data &amp; Sources</span></li><li><span>5</span><span>Asset &amp; Service Registry</span></li><li><span>6</span><span>Exposure &amp; Risk Studio</span></li><li><span>7</span><span>Dependency Explorer</span></li><li><span>8</span><span>Scenario Laboratory</span></li><li><span>9</span><span>Disruption Forecasting</span></li><li><span>10</span><span>Recovery Optimization</span></li><li><span>11</span><span>Governance: writing a rationale</span></li><li><span>12</span><span>Governance: decision recorded</span></li><li><span>13</span><span>Recovery Playbooks: created</span></li><li><span>14</span><span>Recovery Playbooks: completed</span></li><li><span>15</span><span>Exercise &amp; Outcomes</span></li><li><span>16</span><span>Validation Laboratory</span></li><li><span>17</span><span>Reports &amp; Evidence</span></li><li><span>18</span><span>Advisory Copilot</span></li><li><span>19</span><span>Command Center (after the workflow)</span></li><li><span>20</span><span>Guided tour</span></li><li><span>21</span><span>Run simulation: setup</span></li><li><span>22</span><span>Run simulation: forecasting live</span></li><li><span>23</span><span>Run simulation: waiting at the human gate</span></li><li><span>24</span><span>Run simulation: working the playbook</span></li><li><span>25</span><span>Run simulation: finished</span></li></ol></div>
+<section class="chapter"><h2><span class="num">0</span>Index of screenshots</h2>
+<p>All images were captured at 1440 × 900 (×1.5 scale) from the running build of this repository, in one session, using the synthetic demonstration workspace and a signed-in “Research Analyst”. The PNG files are in <code>docs/screenshots/</code> under the names below.</p>
+<table class="tight"><thead><tr><th style="width:6%">#</th><th style="width:30%">File</th><th>Screen</th></tr></thead><tbody>
+<tr><td>1</td><td><code>01-landing.png</code></td><td>Landing page</td></tr>
+<tr><td>2</td><td><code>02-login.png</code></td><td>Sign-in</td></tr>
+<tr><td>3</td><td><code>03-command-center.png</code></td><td>Command Center (before runs)</td></tr>
+<tr><td>4</td><td><code>04-data-sources.png</code></td><td>Data &amp; Sources</td></tr>
+<tr><td>5</td><td><code>05-asset-registry.png</code></td><td>Asset &amp; Service Registry</td></tr>
+<tr><td>6</td><td><code>06-risk-studio.png</code></td><td>Exposure &amp; Risk Studio</td></tr>
+<tr><td>7</td><td><code>07-dependency-explorer.png</code></td><td>Dependency Explorer</td></tr>
+<tr><td>8</td><td><code>08-scenario-laboratory.png</code></td><td>Scenario Laboratory</td></tr>
+<tr><td>9</td><td><code>09-forecast.png</code></td><td>Disruption Forecasting</td></tr>
+<tr><td>10</td><td><code>10-optimization.png</code></td><td>Recovery Optimization</td></tr>
+<tr><td>11</td><td><code>11-governance-decision.png</code></td><td>Governance: writing a rationale</td></tr>
+<tr><td>12</td><td><code>12-governance-approved.png</code></td><td>Governance: decision recorded</td></tr>
+<tr><td>13</td><td><code>13-playbook-open.png</code></td><td>Recovery Playbooks: created</td></tr>
+<tr><td>14</td><td><code>14-playbook-complete.png</code></td><td>Recovery Playbooks: completed</td></tr>
+<tr><td>15</td><td><code>15-exercises.png</code></td><td>Exercise &amp; Outcomes</td></tr>
+<tr><td>16</td><td><code>16-validation.png</code></td><td>Validation Laboratory</td></tr>
+<tr><td>17</td><td><code>17-reports.png</code></td><td>Reports &amp; Evidence</td></tr>
+<tr><td>18</td><td><code>18-copilot.png</code></td><td>Advisory Copilot</td></tr>
+<tr><td>19</td><td><code>19-command-after-workflow.png</code></td><td>Command Center (after the workflow)</td></tr>
+<tr><td>20</td><td><code>20-guided-tour.png</code></td><td>Guided tour</td></tr>
+<tr><td>21</td><td><code>21-simulation-setup.png</code></td><td>Run simulation: setup</td></tr><tr><td>22</td><td><code>22-simulation-forecast.png</code></td><td>Run simulation: forecasting live</td></tr><tr><td>23</td><td><code>23-simulation-human-gate.png</code></td><td>Run simulation: waiting at the human gate</td></tr><tr><td>24</td><td><code>24-simulation-playbook.png</code></td><td>Run simulation: working the playbook</td></tr><tr><td>25</td><td><code>25-simulation-finished.png</code></td><td>Run simulation: finished</td></tr></tbody></table></section>
+<section class="chapter atlas"><h2><span class="num">1</span>Landing page</h2><p class="small muted">Public entry point: the path (six stations), the six reference services and the SC-100 summary board.</p><figure><img class="shot" src="../../screenshots/01-landing.png" alt="Landing page. File <code>01-landing.png</code>."><figcaption><b>Figure 1.</b> Landing page. File <code>01-landing.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">2</span>Sign-in</h2><p class="small muted">Local analyst session: name (required), organisation and role. Not enterprise authentication.</p><figure><img class="shot" src="../../screenshots/02-login.png" alt="Sign-in. File <code>02-login.png</code>."><figcaption><b>Figure 2.</b> Sign-in. File <code>02-login.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">3</span>Command Center (before runs)</h2><p class="small muted">KPIs, cross-sector risk distribution, readiness counts, lifecycle, latest scenario evaluations and research boundaries.</p><figure><img class="shot" src="../../screenshots/03-command-center.png" alt="Command Center (before runs). File <code>03-command-center.png</code>."><figcaption><b>Figure 3.</b> Command Center (before runs). File <code>03-command-center.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">4</span>Data &amp; Sources</h2><p class="small muted">Six public sources registered with official links, all Not connected; CSV template, import and export.</p><figure><img class="shot" src="../../screenshots/04-data-sources.png" alt="Data &amp; Sources. File <code>04-data-sources.png</code>."><figcaption><b>Figure 4.</b> Data &amp; Sources. File <code>04-data-sources.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">5</span>Asset &amp; Service Registry</h2><p class="small muted">Asset register with sector filter, add-service and add-asset forms, and dependency summary.</p><figure><img class="shot" src="../../screenshots/05-asset-registry.png" alt="Asset &amp; Service Registry. File <code>05-asset-registry.png</code>."><figcaption><b>Figure 5.</b> Asset &amp; Service Registry. File <code>05-asset-registry.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">6</span>Exposure &amp; Risk Studio</h2><p class="small muted">Weights, uncertainty band, per-asset priority index and the computational method.</p><figure><img class="shot" src="../../screenshots/06-risk-studio.png" alt="Exposure &amp; Risk Studio. File <code>06-risk-studio.png</code>."><figcaption><b>Figure 6.</b> Exposure &amp; Risk Studio. File <code>06-risk-studio.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">7</span>Dependency Explorer</h2><p class="small muted">Asset-to-service graph and services with their continuity objectives.</p><figure><img class="shot" src="../../screenshots/07-dependency-explorer.png" alt="Dependency Explorer. File <code>07-dependency-explorer.png</code>."><figcaption><b>Figure 7.</b> Dependency Explorer. File <code>07-dependency-explorer.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">8</span>Scenario Laboratory</h2><p class="small muted">Scenario portfolio (SC-100 to SC-103) and the scenario creation form.</p><figure><img class="shot" src="../../screenshots/08-scenario-laboratory.png" alt="Scenario Laboratory. File <code>08-scenario-laboratory.png</code>."><figcaption><b>Figure 8.</b> Scenario Laboratory. File <code>08-scenario-laboratory.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">9</span>Disruption Forecasting</h2><p class="small muted">SC-100 forecast after Run predictive scenario: 6.4 h, band 5.2–7.6 h, RTO 4 h (breach).</p><figure><img class="shot" src="../../screenshots/09-forecast.png" alt="Disruption Forecasting. File <code>09-forecast.png</code>."><figcaption><b>Figure 9.</b> Disruption Forecasting. File <code>09-forecast.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">10</span>Recovery Optimization</h2><p class="small muted">Budget $90k and 35 team-hours give AC-02, AC-04, AC-05 and AC-08: $86k, 34 h, benefit 93.</p><figure><img class="shot" src="../../screenshots/10-optimization.png" alt="Recovery Optimization. File <code>10-optimization.png</code>."><figcaption><b>Figure 10.</b> Recovery Optimization. File <code>10-optimization.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">11</span>Governance: writing a rationale</h2><p class="small muted">Approval requires a written rationale before Record decision.</p><figure><img class="shot" src="../../screenshots/11-governance-decision.png" alt="Governance: writing a rationale. File <code>11-governance-decision.png</code>."><figcaption><b>Figure 11.</b> Governance: writing a rationale. File <code>11-governance-decision.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">12</span>Governance: decision recorded</h2><p class="small muted">Review approved; event history shows the forecast, optimisation, submission and decision with actor and time.</p><figure><img class="shot" src="../../screenshots/12-governance-approved.png" alt="Governance: decision recorded. File <code>12-governance-approved.png</code>."><figcaption><b>Figure 12.</b> Governance: decision recorded. File <code>12-governance-approved.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">13</span>Recovery Playbooks: created</h2><p class="small muted">Playbook generated from the approved review, one task per action.</p><figure><img class="shot" src="../../screenshots/13-playbook-open.png" alt="Recovery Playbooks: created. File <code>13-playbook-open.png</code>."><figcaption><b>Figure 13.</b> Recovery Playbooks: created. File <code>13-playbook-open.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">14</span>Recovery Playbooks: completed</h2><p class="small muted">All tasks ticked (simulation only); Record synthetic exercise outcome is enabled.</p><figure><img class="shot" src="../../screenshots/14-playbook-complete.png" alt="Recovery Playbooks: completed. File <code>14-playbook-complete.png</code>."><figcaption><b>Figure 14.</b> Recovery Playbooks: completed. File <code>14-playbook-complete.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">15</span>Exercise &amp; Outcomes</h2><p class="small muted">Predicted 6.4 h, simulated 5.8 h against a 4 h RTO, so a breach.</p><figure><img class="shot" src="../../screenshots/15-exercises.png" alt="Exercise &amp; Outcomes. File <code>15-exercises.png</code>."><figcaption><b>Figure 15.</b> Exercise &amp; Outcomes. File <code>15-exercises.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">16</span>Validation Laboratory</h2><p class="small muted">MAE and RMSE (0.60 h after one exercise), the readiness checklist and validity threats.</p><figure><img class="shot" src="../../screenshots/16-validation.png" alt="Validation Laboratory. File <code>16-validation.png</code>."><figcaption><b>Figure 16.</b> Validation Laboratory. File <code>16-validation.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">17</span>Reports &amp; Evidence</h2><p class="small muted">Generated Risk and resilience brief from stored records, with archive and exports.</p><figure><img class="shot" src="../../screenshots/17-reports.png" alt="Reports &amp; Evidence. File <code>17-reports.png</code>."><figcaption><b>Figure 17.</b> Reports &amp; Evidence. File <code>17-reports.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">18</span>Advisory Copilot</h2><p class="small muted">Offline explanation of the latest forecast and RTO gap; AI boundaries and allowed future tools.</p><figure><img class="shot" src="../../screenshots/18-copilot.png" alt="Advisory Copilot. File <code>18-copilot.png</code>."><figcaption><b>Figure 18.</b> Advisory Copilot. File <code>18-copilot.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">19</span>Command Center (after the workflow)</h2><p class="small muted">Counts updated after one complete pass: forecast, review, approval, exercise.</p><figure><img class="shot" src="../../screenshots/19-command-after-workflow.png" alt="Command Center (after the workflow). File <code>19-command-after-workflow.png</code>."><figcaption><b>Figure 19.</b> Command Center (after the workflow). File <code>19-command-after-workflow.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">20</span>Guided tour</h2><p class="small muted">Step 1 of 10: a record moves through six stations.</p><figure><img class="shot" src="../../screenshots/20-guided-tour.png" alt="Guided tour. File <code>20-guided-tour.png</code>."><figcaption><b>Figure 20.</b> Guided tour. File <code>20-guided-tour.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">21</span>Run simulation: setup</h2><p class="small muted">Choose scenario, budget, team-hours and speed; the human gate is on by default; the workspace is snapshotted first.</p><figure><img class="shot" src="../../screenshots/21-simulation-setup.png" alt="Run simulation: setup. File <code>21-simulation-setup.png</code>."><figcaption><b>Figure 21.</b> Run simulation: setup. File <code>21-simulation-setup.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">22</span>Run simulation: forecasting live</h2><p class="small muted">Station 04: the forecast page fills in while the console tracks priority, forecast and the RTO breach.</p><figure><img class="shot" src="../../screenshots/22-simulation-forecast.png" alt="Run simulation: forecasting live. File <code>22-simulation-forecast.png</code>."><figcaption><b>Figure 22.</b> Run simulation: forecasting live. File <code>22-simulation-forecast.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">23</span>Run simulation: waiting at the human gate</h2><p class="small muted">The run pauses on Governance &amp; Audit until the person records a decision with a rationale.</p><figure><img class="shot" src="../../screenshots/23-simulation-human-gate.png" alt="Run simulation: waiting at the human gate. File <code>23-simulation-human-gate.png</code>."><figcaption><b>Figure 23.</b> Run simulation: waiting at the human gate. File <code>23-simulation-human-gate.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">24</span>Run simulation: working the playbook</h2><p class="small muted">Tasks are ticked one by one (simulation only; no device is touched).</p><figure><img class="shot" src="../../screenshots/24-simulation-playbook.png" alt="Run simulation: working the playbook. File <code>24-simulation-playbook.png</code>."><figcaption><b>Figure 24.</b> Run simulation: working the playbook. File <code>24-simulation-playbook.png</code>.</figcaption></figure></section>
+<section class="chapter atlas"><h2><span class="num">25</span>Run simulation: finished</h2><p class="small muted">Outcome sentence and the Keep results / Discard &amp; restore / Run again choices.</p><figure><img class="shot" src="../../screenshots/25-simulation-finished.png" alt="Run simulation: finished. File <code>25-simulation-finished.png</code>."><figcaption><b>Figure 25.</b> Run simulation: finished. File <code>25-simulation-finished.png</code>.</figcaption></figure></section>
+</body></html>
