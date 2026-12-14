@@ -4,6 +4,7 @@ import { riskTier, riskValue } from "../domain/risk";
 import { useUi } from "../store/ui";
 import { useData } from "../store/workspace";
 import { Badge, Bar, Empty, Metric, Note, PageHeader, Panel, Steps } from "../components/ui";
+import { RunSimulationButton } from "../components/Simulation";
 
 export function CommandPage() {
   const data = useData();
@@ -26,6 +27,7 @@ export function CommandPage() {
         <div className="ornament">⬡</div>
       </div>
       <div className="toolbar">
+        <RunSimulationButton variant="large" />
         <button className="btn dark" type="button" onClick={() => openTour(0)}>See how the system works</button>
         <button className="btn primary" type="button" onClick={() => go("scenarios")}>+ New disruption scenario</button>
         <button className="btn" type="button" onClick={() => go("assets")}>Explore OT assets</button>

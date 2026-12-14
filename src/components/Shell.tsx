@@ -3,6 +3,7 @@ import { labelFor, NAV } from "../nav";
 import { modeLabel } from "../domain/workspace";
 import { exportBackup } from "../lib/exchange";
 import { Tour } from "./tour/Tour";
+import { RunSimulationButton, Simulation } from "./Simulation";
 import { useSession } from "../store/session";
 import { useUi } from "../store/ui";
 import { useData, useWorkspace } from "../store/workspace";
@@ -56,6 +57,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="breadcrumbs">PREDICT-OT / {labelFor(page).toUpperCase()}</div>
           </div>
           <div className="topactions">
+            <RunSimulationButton />
             <button className="btn small" type="button" onClick={() => useUi.getState().openTour()}>Guide</button>
             {session ? <span className="pill name" title={session.organization ? `${session.name} · ${session.organization}` : session.name}>{session.name}</span> : null}
             <button className="btn small" type="button" onClick={() => { location.hash = "#/"; signOut(); }}>Sign out</button>
@@ -76,6 +78,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Toast />
       <Confirm />
       <Tour />
+      <Simulation />
     </div>
   );
 }
